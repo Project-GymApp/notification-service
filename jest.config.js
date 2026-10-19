@@ -14,7 +14,6 @@ module.exports = {
   // Broker behaviour - expiry, dead-letter routing, redelivery - runs against
   // a real RabbitMQ via Testcontainers and needs room.
   testTimeout: 120000,
-  setupFilesAfterEach: undefined,
   setupFilesAfterEnv: ['<rootDir>/tests/setup.ts'],
   // The retention suite must never be lost in the scroll. Reported first.
   testSequencer: '<rootDir>/tests/sequencer.js',
