@@ -1,0 +1,24 @@
+# RabbitMQ only.
+#
+# There is deliberately NO database, cache or persistent volume here. The
+# Notification Service owns no datastore (spec FR-029, SC-005): its queue is the
+# broker, its message content is files in this repository, its history is a
+# published notice consumed by Audit, and per-message detail lives in the
+# delivery provider's console.
+#
+# If a database service ever appears below, FR-029 has gone back to being a rule
+# someone must remember, and FR-038's tenant-isolation duty has silently returned.
+services:
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: virtue
+      RABBITMQ_DEFAULT_PASS: virtue
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

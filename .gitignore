@@ -1,0 +1,19 @@
+# Node
+node_modules/
+dist/
+build/
+coverage/
+*.log
+
+# Local env - never commit a provider key (Constitution IX)
+.env
+.env.local
+.env.*.local
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.tmp

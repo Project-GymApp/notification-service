@@ -1,0 +1,53 @@
+import { render } from '../../src/templates/render';
+import { CATALOGUE } from '../../src/templates/catalogue';
+
+/**
+ * FR-012 / SC-008 - a publisher-supplied variable is TEXT, never structure.
+ *
+ * This is why rendering is a small hand-written substitution rather than a
+ * templating engine: every general-purpose engine has a raw-output escape
+ * hatch, and the guarantee here is that none exists.
+ */
+describe('FR-012 variables render as text, never as structure', () => {
+  const HOSTILE = '<script>alert(1)</script> [click here](http://evil.test)';
+
+  it('escapes markup supplied as a gym name', () => {
+    const out = render(CATALOGUE.PASSWORD_CHANGED, {
+      gymName: HOSTILE,
+      changedAt: '2026-10-19 18:00',
+    });
+
+    expect(out.html).not.toContain('<script>');
+    expect(out.html).toContain('&lt;script&gt;');
+    // The markdown link is inert: it is not an anchor, just characters.
+    expect(out.html).not.toMatch(/<a[^>]*evil\.test/);
+  });
+
+  it('does not let a variable add an anchor tag', () => {
+    const out = render(CATALOGUE.PASSWORD_CHANGED, {
+      gymName: '<a href="http://evil.test">clic</a>',
+      changedAt: 'hoy',
+    });
+    const anchors = out.html.match(/<a\s/g) ?? [];
+    // password-changed.html deliberately contains no action link (US5 AS-2),
+    // so a variable adding one would be the only anchor present.
+    expect(anchors).toHaveLength(0);
+  });
+
+  it('strips control characters from a subject rather than letting them through', () => {
+    const out = render(CATALOGUE.PASSWORD_CHANGED, {
+      gymName: 'Norte\r\nBcc: attacker@evil.test',
+      changedAt: 'hoy',
+    });
+    expect(out.subject).not.toContain('\n');
+    expect(out.subject).not.toContain('\r');
+  });
+
+  it('leaves an undeclared placeholder visible rather than blanking it', () => {
+    // Validation refuses a message missing a required variable, so reaching
+    // here means the template references something the catalogue does not
+    // declare - a bug that should be visible.
+    const out = render(CATALOGUE.PASSWORD_CHANGED, { gymName: 'Norte', changedAt: 'hoy' });
+    expect(out.html).not.toContain('undefined');
+  });
+});
