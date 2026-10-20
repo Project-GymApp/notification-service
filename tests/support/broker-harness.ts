@@ -152,10 +152,39 @@ export class BrokerHarness {
     }
   }
 
+  /**
+   * Messages held anywhere in the broker - the send queue plus every retry
+   * queue.
+   *
+   * A message mid-backoff is in a retry queue, not the send queue, and counting
+   * only the latter makes an assertion race the backoff delay. The property
+   * worth testing is "still held by the broker", not "in one particular queue".
+   */
+  async totalQueued(retryDelaysMs: number[] = [500, 200, 60000, 300000, 900000]): Promise<number> {
+    let total = await this.queueDepth(SEND_QUEUE);
+    for (const d of retryDelaysMs) {
+      try {
+        total += await this.queueDepth(`notification.retry.${d}`);
+      } catch {
+        // Not declared in this run.
+      }
+    }
+    return total;
+  }
+
   async queueDepth(queue: string = SEND_QUEUE): Promise<number> {
-    const ch = await this.admin();
-    const { messageCount } = await ch.checkQueue(queue);
-    return messageCount;
+    // Own channel: checkQueue on a queue that does not exist is a 404, which
+    // closes the channel it ran on.
+    if (!this.conn) this.conn = await amqplib.connect(this.url);
+    const ch = await this.conn.createChannel();
+    ch.on('error', () => undefined);
+    try {
+      const { messageCount } = await ch.checkQueue(queue);
+      await ch.close();
+      return messageCount;
+    } catch {
+      return 0;
+    }
   }
 
   /** Collects notices this service publishes, so a test can assert on them. */

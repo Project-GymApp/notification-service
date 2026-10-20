@@ -112,8 +112,12 @@ describe('resilience', () => {
 
     // The backlog waits at the broker, which is where it belongs - it was not
     // consumed and discarded.
-    const stillQueued = await h.queueDepth(SEND_QUEUE);
-    expect(stillQueued).toBeGreaterThan(0);
+    //
+    // Counted across the send queue AND the retry queues: a message
+    // mid-backoff sits in a retry queue, so checking only the send queue
+    // races the backoff delay. That race is what made this test flaky.
+    await waitFor(async () => (await h.totalQueued()) > 0, 10_000, 'messages still held by the broker');
+    expect(await h.totalQueued()).toBeGreaterThan(0);
   }, 120_000);
 
   it('FR-054: starts and stays healthy when the broker is unreachable', async () => {
