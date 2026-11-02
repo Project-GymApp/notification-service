@@ -63,7 +63,7 @@ buys over an integration inside Auth.
 
 ```bash
 pnpm install
-cp .env.example .env          # a blank PROVIDER_API_KEY uses the stub; no mail is sent
+cp .env.example .env          # a blank PROVIDER_API_KEY sends no mail - every message is acknowledged unsent
 docker compose up -d rabbitmq
 pnpm start:dev
 ```

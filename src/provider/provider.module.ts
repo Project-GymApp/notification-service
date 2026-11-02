@@ -4,6 +4,7 @@ import type { AppConfig } from '../config/app-config';
 import { CircuitBreaker } from './circuit-breaker';
 import { DELIVERY_PROVIDER } from './delivery-provider.port';
 import { ResendAdapter } from './resend.adapter';
+import { UnsentProvider } from './unsent.provider';
 
 type Config = ConfigService<AppConfig, true>;
 
@@ -16,12 +17,13 @@ type Config = ConfigService<AppConfig, true>;
   providers: [
     {
       provide: DELIVERY_PROVIDER,
-      useFactory: (c: Config) =>
-        new ResendAdapter(
-          c.get('PROVIDER_API_KEY', { infer: true }),
-          c.get('SENDING_DOMAIN', { infer: true }),
-          c.get('SENDING_LOCAL_PART', { infer: true }),
-        ),
+      // A blank key is local development: nothing is sent (unsent.provider.ts).
+      useFactory: (c: Config) => {
+        const key = c.get('PROVIDER_API_KEY', { infer: true });
+        return key
+          ? new ResendAdapter(key, c.get('SENDING_DOMAIN', { infer: true }), c.get('SENDING_LOCAL_PART', { infer: true }))
+          : new UnsentProvider();
+      },
       inject: [ConfigService],
     },
     {
