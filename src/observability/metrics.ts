@@ -1,3 +1,4 @@
+import { Injectable } from '@nestjs/common';
 import { Counter, Gauge, Registry } from 'prom-client';
 
 /**
@@ -11,6 +12,7 @@ import { Counter, Gauge, Registry } from 'prom-client';
  *
  * No address and no message content appears here either.
  */
+@Injectable()
 export class Metrics {
   readonly registry = new Registry();
 

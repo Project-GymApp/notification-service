@@ -1,10 +1,19 @@
 import { RabbitMQContainer, type StartedRabbitMQContainer } from '@testcontainers/rabbitmq';
 import amqplib, { type ChannelModel, type Channel } from 'amqplib';
 import { randomUUID } from 'node:crypto';
+import { Test, type TestingModule } from '@nestjs/testing';
+import { AppModule } from '../../src/app.module';
+import { Broker } from '../../src/broker/connection';
 import { EXCHANGE, SEND_ROUTING_KEY, SEND_QUEUE } from '../../src/broker/topology';
-import { wire, type Wiring } from '../../src/app';
-import { loadConfig } from '../../src/config/config.schema';
+import { CircuitBreaker } from '../../src/provider/circuit-breaker';
+import { DELIVERY_PROVIDER } from '../../src/provider/delivery-provider.port';
 import { StubProvider } from './stub-provider';
+
+/** The running service's providers a test reaches for directly. */
+export interface RunningApp {
+  readonly broker: Broker;
+  readonly breaker: CircuitBreaker;
+}
 
 /**
  * A real RabbitMQ for the tests that need one.
@@ -18,7 +27,8 @@ export class BrokerHarness {
   container!: StartedRabbitMQContainer;
   url!: string;
   provider!: StubProvider;
-  app?: Wiring;
+  app?: RunningApp;
+  private module?: TestingModule;
 
   private conn?: ChannelModel;
   private channel?: Channel;
@@ -34,10 +44,14 @@ export class BrokerHarness {
     await this.container?.stop();
   }
 
-  /** Boots the service against the container. Retry delays are short so a test can observe a retry. */
-  async startApp(over: Record<string, string> = {}): Promise<Wiring> {
+  /**
+   * Boots the service against the container, with the stub provider in place
+   * of the real one. Retry delays are short so a test can observe a retry.
+   * No HTTP listener: the bootstrap hooks start the broker and the consumer.
+   */
+  async startApp(over: Record<string, string> = {}): Promise<RunningApp> {
     this.provider = new StubProvider();
-    const config = loadConfig({
+    const env = {
       BROKER_URL: this.url,
       SENDING_DOMAIN: 'virtue.test',
       APP_BASE_URL: 'https://virtue.test',
@@ -46,17 +60,22 @@ export class BrokerHarness {
       BREAKER_FAILURE_THRESHOLD: '3',
       BREAKER_RESET_MS: '1000',
       ...over,
-    } as NodeJS.ProcessEnv);
+    } as NodeJS.ProcessEnv;
 
-    this.app = wire(config, this.provider);
-    await this.app.broker.start();
-    await this.app.consumer.start();
+    const module = await Test.createTestingModule({ imports: [AppModule.forRoot(env)] })
+      .overrideProvider(DELIVERY_PROVIDER)
+      .useValue(this.provider)
+      .compile();
+    await module.init();
+    this.module = module;
+    this.app = { broker: module.get(Broker), breaker: module.get(CircuitBreaker) };
     await waitFor(() => this.app!.broker.isConsuming, 10_000, 'consumer to attach');
     return this.app;
   }
 
   async stopApp(): Promise<void> {
-    await this.app?.stop();
+    await this.module?.close();
+    this.module = undefined;
     this.app = undefined;
   }
 

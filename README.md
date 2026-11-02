@@ -97,11 +97,33 @@ The circuit breaker counts **transient** failures only. A rejected address is
 the provider working correctly, and counting it would open the breaker over a
 typo in somebody's email.
 
+## Code layout
+
+A NestJS project (Constitution X, *Framework conventions*): one `AppModule` over feature modules,
+Nest DI and lifecycle hooks, `@nestjs/config`, `@nestjs/terminus`.
+
+```text
+src/
+  main.ts            management port 8184 only
+  app.module.ts      AppModule.forRoot(env): configuration validated from env, never written back
+  config/            AppConfig - every bound validated at start, named but never echoed
+  broker/            BrokerModule - connection, topology; connects at bootstrap, never throws
+  consumer/          ConsumerModule - subscribe, validate, deliver, notice, acknowledge
+  provider/          ProviderModule - the delivery-provider port, the Resend adapter, the breaker
+  notices/           NoticesModule - delivered | abandoned
+  templates/         the three message types and their content
+  health/            HealthModule - Terminus /health, /metrics
+  observability/     logging, metrics
+```
+
+Tests boot `AppModule` through `@nestjs/testing` and replace `DELIVERY_PROVIDER` with a stub, so
+`pnpm test` needs no provider key.
+
 ## Observability
 
-Metrics on `:8184/metrics`, health on `:8184/health`.
+Metrics on `:8184/metrics`, health on `:8184/health` (`{"status":"ok", …}`, Terminus's result).
 
-Health reports **UP with the broker and the provider unreachable** — reporting
+Health reports **up with the broker and the provider unreachable** — reporting
 unhealthy for a dependency outage would make an orchestrator stop routing to a
 service that is working, while the broker holds the backlog safely.
 

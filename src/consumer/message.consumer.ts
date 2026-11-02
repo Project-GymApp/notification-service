@@ -1,13 +1,16 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import type { Channel, ConsumeMessage } from 'amqplib';
 import { Broker } from '../broker/connection';
+import type { AppConfig } from '../config/app-config';
 import { SEND_QUEUE } from '../broker/topology';
 import { validate } from './validate';
 import { DeliveryService } from './delivery.service';
 import { ATTEMPT_HEADER, attemptOf, decideRetry, RETRY_EXCHANGE, type RetryPolicy } from './retry';
 import type { DeliveryPayload } from './payload';
-import type { NoticePublisher } from '../notices/publisher';
-import type { CircuitBreaker } from '../provider/circuit-breaker';
-import type { Metrics } from '../observability/metrics';
+import { NoticePublisher } from '../notices/publisher';
+import { CircuitBreaker } from '../provider/circuit-breaker';
+import { Metrics } from '../observability/metrics';
 import { Logger } from '../observability/logging';
 
 export interface ConsumerDeps {
@@ -27,13 +30,25 @@ export interface ConsumerDeps {
  * acknowledging last means a crash redelivers it, which is why the provider
  * receives a stable idempotency key (FR-028).
  */
+@Injectable()
 export class MessageConsumer {
   private readonly log = new Logger('consumer');
   private resumeTimer?: NodeJS.Timeout;
   /** Guards against concurrent handlers all trying to pause at once. */
   private pausing = false;
+  private readonly deps: ConsumerDeps;
 
-  constructor(private readonly deps: ConsumerDeps) {}
+  constructor(
+    broker: Broker,
+    delivery: DeliveryService,
+    notices: NoticePublisher,
+    breaker: CircuitBreaker,
+    metrics: Metrics,
+    config: ConfigService<AppConfig, true>,
+  ) {
+    const retry = { maxAttempts: config.get('RETRY_MAX_ATTEMPTS', { infer: true }), delaysMs: config.get('RETRY_DELAYS_MS', { infer: true }) };
+    this.deps = { broker, delivery, notices, breaker, metrics, retry };
+  }
 
   async start(): Promise<void> {
     await this.deps.broker.consume(SEND_QUEUE, (msg, channel) => this.handle(msg, channel));
