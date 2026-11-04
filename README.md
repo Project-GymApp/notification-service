@@ -82,13 +82,27 @@ pnpm typecheck
 All configuration, all stated, none load-bearing in the design. Defaults in
 `.env.example`:
 
-| Bound | Default | Requirement |
-|---|---|---|
-| Delivery attempts | 4 | FR-025 |
-| Retry delays | 1m, 5m, 15m, with jitter | FR-025 |
-| Circuit-breaker threshold | 5 consecutive transient failures | FR-028a |
-| Circuit-breaker reset | 60s | FR-028a |
-| Absolute ceiling | the capability's own expiry | FR-026, FR-035 |
+| Bound | Variable | Default | Requirement |
+|---|---|---|---|
+| Delivery attempts | `RETRY_MAX_ATTEMPTS` | 4 — the first, then three retries | FR-025 |
+| Retry delays | `RETRY_DELAYS_MS` | 1m, 5m, 15m, each ±20% jitter | FR-025 |
+| Retry window | — | about 21 minutes from first attempt to giving up | FR-025 |
+| Circuit-breaker threshold | `BREAKER_FAILURE_THRESHOLD` | 5 consecutive transient failures | FR-028a |
+| Circuit-breaker reset | `BREAKER_RESET_MS` | 60s, then one probe | FR-028a |
+| Sustained-failure condition | `FAILURE_ALERT_THRESHOLD_PERCENT` | 50% of attempts not delivered… | FR-052, SC-015 |
+| …over | `FAILURE_ALERT_WINDOW_MS` | the last 5 minutes… | FR-052, SC-015 |
+| …once at least | `FAILURE_ALERT_MIN_ATTEMPTS` | 5 attempts are in that window | FR-052, SC-015 |
+| Absolute ceiling | — | the capability's own expiry, whatever the above say | FR-026, FR-035 |
+
+There must be exactly one delay per retry (`RETRY_MAX_ATTEMPTS - 1` of them); the
+service refuses to start otherwise, because a mismatch makes the stated bound untrue.
+
+**Alert on `notification_delivery_failing`.** It is 1 while the failed share of
+attempts over the window is at or above the threshold, or while the circuit
+breaker is open — an open breaker makes no attempts, so the rate alone would
+clear exactly when delivery is most broken. The requester is told nothing by
+design (004 FR-014), so this gauge is the only way a broken path is noticed. It
+is computed per instance; alert on its maximum across instances.
 
 Jitter matters more than it looks: without it, every queued message retries at
 the same instant and thunder-herds a recovering provider.

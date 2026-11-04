@@ -133,7 +133,9 @@ export class MessageConsumer {
       case 'abandoned': {
         // A rejected address is the provider working correctly - it says
         // nothing about provider health, so it must not count toward the
-        // breaker or a typo would open it.
+        // breaker or a typo would open it. It is still a message that did not
+        // arrive, so it counts toward the sustained-failure rate (FR-052).
+        this.deps.metrics.attemptFailed();
         await this.abandon(
           payload.tenantId,
           payload.messageType,
@@ -145,6 +147,7 @@ export class MessageConsumer {
       }
 
       case 'retry': {
+        this.deps.metrics.attemptFailed();
         this.deps.breaker.recordTransientFailure();
         this.deps.metrics.circuit(this.deps.breaker.state);
         await this.scheduleRetry(payload, msg, channel);

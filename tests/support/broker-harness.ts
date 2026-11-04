@@ -7,12 +7,14 @@ import { Broker } from '../../src/broker/connection';
 import { EXCHANGE, SEND_ROUTING_KEY, SEND_QUEUE } from '../../src/broker/topology';
 import { CircuitBreaker } from '../../src/provider/circuit-breaker';
 import { DELIVERY_PROVIDER } from '../../src/provider/delivery-provider.port';
+import { Metrics } from '../../src/observability/metrics';
 import { StubProvider } from './stub-provider';
 
 /** The running service's providers a test reaches for directly. */
 export interface RunningApp {
   readonly broker: Broker;
   readonly breaker: CircuitBreaker;
+  readonly metrics: Metrics;
 }
 
 /**
@@ -68,7 +70,7 @@ export class BrokerHarness {
       .compile();
     await module.init();
     this.module = module;
-    this.app = { broker: module.get(Broker), breaker: module.get(CircuitBreaker) };
+    this.app = { broker: module.get(Broker), breaker: module.get(CircuitBreaker), metrics: module.get(Metrics) };
     await waitFor(() => this.app!.broker.isConsuming, 10_000, 'consumer to attach');
     return this.app;
   }

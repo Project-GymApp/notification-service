@@ -55,6 +55,12 @@ export class AppConfig {
   @Int(1) BREAKER_FAILURE_THRESHOLD = 5;
   @Int(1000) BREAKER_RESET_MS = 60_000;
 
+  // The sustained-failure condition (FR-052, SC-015): failing while this share
+  // of the attempts settled in the window did not deliver.
+  @Int(1) @Max(100) FAILURE_ALERT_THRESHOLD_PERCENT = 50;
+  @Int(1000) FAILURE_ALERT_WINDOW_MS = 300_000;
+  @Int(1) FAILURE_ALERT_MIN_ATTEMPTS = 5;
+
   @Int(1) @Max(65535) MANAGEMENT_PORT = 8184;
 }
 
