@@ -26,14 +26,21 @@ cache or job-queue library — the guarantee is enforced, not just documented.
 Auth outbox → RabbitMQ ─────► consume ──► render from a template file
              (expiry =         │
               capability's)    ├─► send via the delivery provider
-                               ├─► publish a delivered/abandoned notice
-                               └─► acknowledge  ← only after settling
+                               ├─► publish a delivered/abandoned notice, and wait
+                               │   for the broker to confirm it
+                               └─► acknowledge  ← only after the notice is confirmed
 ```
 
 Acknowledgement happens **after** the attempt, so a crash in between means the
 broker redelivers. That is expected rather than exceptional, and is why the
 message's `eventId` is passed as the provider's idempotency key — it is what
 stops a redelivery becoming two password emails.
+
+The same mechanism keeps a notice from being lost (FR-047) without a database:
+everything is published on a confirm channel, and a notice — or a retry copy —
+the broker does not confirm leaves the original requeued instead of
+acknowledged. The redelivery is one email by the idempotency key, and publishes
+the notice again under the same `eventId`, derived from the request's.
 
 ## Message types
 

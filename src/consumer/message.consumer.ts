@@ -80,7 +80,7 @@ export class MessageConsumer {
       // is the one thing still holding the capability in clear.
       this.deps.metrics.quarantine();
       this.log.warn('message quarantined', { detail: 'unparseable body' });
-      channel.ack(msg);
+      safeAck(channel, msg);
       return;
     }
 
@@ -91,13 +91,12 @@ export class MessageConsumer {
       // default a tenant, which FR-017 forbids outright. Count it and drop it.
       this.deps.metrics.quarantine();
       this.log.warn('message quarantined', { detail: result.reason });
-      channel.ack(msg);
+      safeAck(channel, msg);
       return;
     }
 
     if (result.outcome === 'abandon') {
-      await this.abandon(result.tenantId, typeOf(raw), 'MALFORMED_MESSAGE', result.reason);
-      channel.ack(msg);
+      await this.settle(channel, msg, () => this.abandon(result.tenantId, typeOf(raw), 'MALFORMED_MESSAGE', result.reason, eventIdOf(raw)));
       return;
     }
 
@@ -117,16 +116,14 @@ export class MessageConsumer {
         this.deps.breaker.recordSuccess();
         this.deps.metrics.circuit(this.deps.breaker.state);
         this.deps.metrics.delivered(payload.messageType);
-        await this.deps.notices.delivered({
-          tenantId: payload.tenantId,
-          messageType: payload.messageType,
-        });
         this.log.info('delivered', {
           tenantId: payload.tenantId,
           messageType: payload.messageType,
           outcome: 'delivered',
         });
-        channel.ack(msg); // last, always
+        await this.settle(channel, msg, () =>
+          this.deps.notices.delivered({ tenantId: payload.tenantId, messageType: payload.messageType, requestEventId: payload.eventId }),
+        );
         return;
       }
 
@@ -136,13 +133,9 @@ export class MessageConsumer {
         // breaker or a typo would open it. It is still a message that did not
         // arrive, so it counts toward the sustained-failure rate (FR-052).
         this.deps.metrics.attemptFailed();
-        await this.abandon(
-          payload.tenantId,
-          payload.messageType,
-          settlement.failureClass,
-          settlement.detail,
+        await this.settle(channel, msg, () =>
+          this.abandon(payload.tenantId, payload.messageType, settlement.failureClass, settlement.detail, payload.eventId),
         );
-        channel.ack(msg);
         return;
       }
 
@@ -169,19 +162,23 @@ export class MessageConsumer {
     const decision = decideRetry(payload, attempt, this.deps.retry);
 
     if (decision.action === 'giveUp') {
-      await this.abandon(
-        payload.tenantId,
-        payload.messageType,
-        decision.reason?.includes('expired') || decision.reason?.includes('expires')
-          ? 'CAPABILITY_EXPIRED'
-          : 'PROVIDER_UNAVAILABLE',
-        decision.reason ?? 'retries exhausted',
+      await this.settle(channel, msg, () =>
+        this.abandon(
+          payload.tenantId,
+          payload.messageType,
+          decision.reason?.includes('expired') || decision.reason?.includes('expires')
+            ? 'CAPABILITY_EXPIRED'
+            : 'PROVIDER_UNAVAILABLE',
+          decision.reason ?? 'retries exhausted',
+          payload.eventId,
+        ),
       );
-      channel.ack(msg);
       return;
     }
 
-    const published = this.deps.broker.publish(
+    // Confirmed by the broker before the original is acknowledged: otherwise a
+    // copy lost in flight would lose the message between the two.
+    const published = await this.deps.broker.publish(
       RETRY_EXCHANGE,
       decision.routingKey!,
       JSON.parse(msg.content.toString('utf8')),
@@ -192,8 +189,8 @@ export class MessageConsumer {
     );
 
     if (published) {
-      // The copy is safely on the delay queue, so the original can go.
-      channel.ack(msg);
+      // The broker has confirmed the copy on the delay queue, so the original can go.
+      safeAck(channel, msg);
       this.log.warn('retry scheduled', {
         tenantId: payload.tenantId,
         messageType: payload.messageType,
@@ -206,14 +203,36 @@ export class MessageConsumer {
     }
   }
 
+  /**
+   * Acknowledges `msg` only once its notice is confirmed by the broker
+   * (FR-047). Until then the message itself is the durable record: requeued,
+   * it comes back, the provider's idempotency key keeps it to one email, and
+   * the notice is published on that pass.
+   *
+   * ponytail: the requeue is immediate. If the broker stays up but keeps
+   * refusing notices, the message cycles, re-calling the provider idempotently
+   * each time. A delay-queue hop is the upgrade if that is ever seen.
+   */
+  private async settle(channel: Channel, msg: ConsumeMessage, notice: () => Promise<void>): Promise<void> {
+    try {
+      await notice();
+    } catch (err) {
+      this.log.warn('notice not confirmed, message requeued', { failureClass: (err as Error).name });
+      safeNack(channel, msg);
+      return;
+    }
+    safeAck(channel, msg); // last, always
+  }
+
   private async abandon(
     tenantId: string,
     messageType: string,
     failureClass: Parameters<NoticePublisher['abandoned']>[0]['failureClass'],
     detail: string,
+    requestEventId: string | undefined,
   ): Promise<void> {
     this.deps.metrics.abandoned(messageType, failureClass);
-    await this.deps.notices.abandoned({ tenantId, messageType, failureClass });
+    await this.deps.notices.abandoned({ tenantId, messageType, failureClass, requestEventId });
     this.log.warn('abandoned', { tenantId, messageType, outcome: 'abandoned', failureClass, detail });
   }
 
@@ -242,6 +261,15 @@ export class MessageConsumer {
   }
 }
 
+/** An ack on a closed channel throws; the message stays unacked and is redelivered, which is safe. */
+function safeAck(channel: Channel, msg: ConsumeMessage): void {
+  try {
+    channel.ack(msg);
+  } catch {
+    // Channel gone; redelivery follows and the idempotency key keeps it one email.
+  }
+}
+
 /**
  * A nack on a channel the broker has already closed throws. That is not worth
  * crashing a consumer over - the message is unacked, so the broker redelivers
@@ -253,6 +281,12 @@ function safeNack(channel: Channel, msg: ConsumeMessage): void {
   } catch {
     // Channel gone; the message stays unacked and will be redelivered.
   }
+}
+
+/** The request's eventId, when even a malformed message carries one - so its notice deduplicates. */
+function eventIdOf(raw: unknown): string | undefined {
+  const id = (raw as { eventId?: unknown })?.eventId;
+  return typeof id === 'string' && id.length > 0 ? id : undefined;
 }
 
 /** Best-effort type for telemetry on a malformed message. Never a value. */

@@ -1,4 +1,4 @@
-import amqplib, { type Channel, type ChannelModel, type ConsumeMessage } from 'amqplib';
+import amqplib, { type Channel, type ChannelModel, type ConfirmChannel, type ConsumeMessage } from 'amqplib';
 import { declareTopology } from './topology';
 import { Logger } from '../observability/logging';
 
@@ -22,7 +22,8 @@ export type MessageHandler = (msg: ConsumeMessage, channel: Channel) => Promise<
  */
 export class Broker {
   private connection?: ChannelModel;
-  private channel?: Channel;
+  /** A confirm channel: every publish is acknowledged by the broker, or refused. */
+  private channel?: ConfirmChannel;
   private consumerTag?: string;
   private handler?: MessageHandler;
   private queue?: string;
@@ -47,7 +48,7 @@ export class Broker {
     if (this.stopped) return;
     try {
       this.connection = await amqplib.connect(this.options.url);
-      this.channel = await this.connection.createChannel();
+      this.channel = await this.connection.createConfirmChannel();
 
       await this.channel.prefetch(this.options.prefetch ?? 10);
       await declareTopology(this.channel, this.options.retryDelaysMs);
@@ -131,11 +132,25 @@ export class Broker {
     return this.consumerTag !== undefined;
   }
 
-  publish(exchange: string, routingKey: string, body: unknown, options: Record<string, unknown> = {}): boolean {
-    if (!this.channel) return false;
-    return this.channel.publish(exchange, routingKey, Buffer.from(JSON.stringify(body)), {
-      persistent: true,
-      ...options,
+  /**
+   * True once the broker has CONFIRMED it holds the message; false when it
+   * refused it, the channel closed first, or there is no connection.
+   *
+   * The consumer acknowledges what it consumed only after this resolves true,
+   * so a message the broker never took - a notice, a retry copy - cannot be
+   * lost: the original is redelivered instead (FR-047).
+   */
+  publish(exchange: string, routingKey: string, body: unknown, options: Record<string, unknown> = {}): Promise<boolean> {
+    const channel = this.channel;
+    if (!channel) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      try {
+        channel.publish(exchange, routingKey, Buffer.from(JSON.stringify(body)), { persistent: true, ...options }, (err) =>
+          resolve(!err),
+        );
+      } catch {
+        resolve(false); // channel already closed
+      }
     });
   }
 
