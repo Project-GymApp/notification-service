@@ -51,3 +51,21 @@ describe('FR-012 variables render as text, never as structure', () => {
     expect(out.html).not.toContain('undefined');
   });
 });
+
+/**
+ * Found by the platform walk-through (2026-12-01): the plain-text part dropped
+ * the link with its tag, so a text-only reader got "Elegir mi contraseña" and
+ * nothing to follow.
+ */
+describe('the plain-text part keeps every action link', () => {
+  const URL = 'https://virtue.app/g/norte/set-password?c=abc&x=1';
+
+  it.each([
+    ['ACTIVATION', { gymName: 'Norte', gymSlug: 'norte', staffDisplayName: 'Ana', actionUrl: URL }],
+    ['PASSWORD_RECOVERY', { gymName: 'Norte', gymSlug: 'norte', actionUrl: URL }],
+  ] as const)('%s', (type, variables) => {
+    const out = render(CATALOGUE[type], variables);
+    expect(out.text).toContain(URL);
+    expect(out.text).not.toMatch(/<a\s/);
+  });
+});
