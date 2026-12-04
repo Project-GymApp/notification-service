@@ -60,7 +60,12 @@ function setup(refusals: number, brokerPublish = jest.fn().mockResolvedValue(tru
   const channel = { ack: jest.fn(), nack: jest.fn() };
   const deliver = (payload: Record<string, unknown>) =>
     handler({ content: Buffer.from(JSON.stringify(envelope(payload))), properties: { headers: {} } } as unknown as ConsumeMessage, channel as unknown as Channel);
-  return { consumer, provider, transport, channel, deliver, brokerPublish };
+  const deliverPreTenant = (payload: Record<string, unknown>) =>
+    handler(
+      { content: Buffer.from(JSON.stringify({ ...envelope(payload), tenantId: null })), properties: { headers: {} } } as unknown as ConsumeMessage,
+      channel as unknown as Channel,
+    );
+  return { consumer, provider, transport, channel, deliver, deliverPreTenant, brokerPublish };
 }
 
 describe('acknowledge only after the notice is confirmed (FR-047)', () => {
@@ -116,5 +121,44 @@ describe('acknowledge only after the notice is confirmed (FR-047)', () => {
     expect(t.brokerPublish).toHaveBeenCalledTimes(1);
     expect(t.channel.ack).not.toHaveBeenCalled();
     expect(t.channel.nack).toHaveBeenCalledWith(expect.anything(), false, true);
+  });
+});
+
+describe('pre-tenant sign-up messages publish no notice (010 R-610)', () => {
+  const confirmation = {
+    type: 'SIGNUP_CONFIRMATION',
+    to: 'ana@norte.test',
+    variables: { gymName: 'Gimnasio Norte', gymSlug: 'norte', ownerFirstName: 'Ana' },
+    capability: 'confirmation-token-value',
+    capabilityExpiresAt: new Date(Date.now() + 30 * 60_000).toISOString(),
+  };
+
+  it('delivered: one email, acknowledged, no notice, nothing sensitive left', async () => {
+    const t = setup(0);
+    await t.consumer.start();
+    await t.deliverPreTenant(confirmation);
+    expect(t.provider.callCount).toBe(1);
+    expect(t.provider.lastSent!.html).toContain('/signup/confirm?gym=norte&amp;c=confirmation-token-value');
+    expect(t.provider.lastSent!.tenantId).toBeNull();
+    expect(t.channel.ack).toHaveBeenCalledTimes(1);
+    expect(t.transport.confirmed).toEqual([]);
+  });
+
+  it('abandoned: nothing sent, acknowledged, no notice', async () => {
+    const t = setup(0);
+    await t.consumer.start();
+    await t.deliverPreTenant({ ...confirmation, capability: undefined, capabilityExpiresAt: undefined });
+    expect(t.provider.callCount).toBe(0);
+    expect(t.channel.ack).toHaveBeenCalledTimes(1);
+    expect(t.transport.confirmed).toEqual([]);
+  });
+
+  it('a null tenant on any other type is quarantined: nothing sent, no notice', async () => {
+    const t = setup(0);
+    await t.consumer.start();
+    await t.deliverPreTenant(recovery);
+    expect(t.provider.callCount).toBe(0);
+    expect(t.channel.ack).toHaveBeenCalledTimes(1);
+    expect(t.transport.confirmed).toEqual([]);
   });
 });

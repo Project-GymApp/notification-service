@@ -105,9 +105,10 @@ export class DeliveryService {
     if (payload.capability) {
       const slug = encodeURIComponent(payload.variables.gymSlug ?? '');
       const token = encodeURIComponent(payload.capability);
-      // The gym's short code is in the path, so following the link lands on
-      // that gym's sign-in page and the recipient never types a code (FR-012a).
-      vars.actionUrl = `${this.deps.appBaseUrl.replace(/\/+$/, '')}/g/${slug}/set-password?c=${token}`;
+      // The gym's short code is in the link, so following it lands on that gym's
+      // page and the recipient never types a code (FR-012a).
+      const path = lookup(payload.messageType)?.actionPath ?? '/g/{slug}/set-password?c={token}';
+      vars.actionUrl = this.deps.appBaseUrl.replace(/\/+$/, '') + path.replace('{slug}', slug).replace('{token}', token);
     }
     if (payload.capabilityExpiresAt) {
       vars.expiresAt = payload.capabilityExpiresAt.toISOString();

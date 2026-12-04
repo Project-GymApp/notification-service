@@ -22,7 +22,7 @@ export interface SendRequest {
    * Attached to the provider's own metadata so a message can be located in its
    * console without this service storing anything (FR-053).
    */
-  readonly tenantId: string;
+  readonly tenantId: string | null;
 }
 
 export type SendResult =

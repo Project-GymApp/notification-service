@@ -11,7 +11,7 @@
  * whole design while every test still passes.
  */
 export class DeliveryPayload {
-  readonly tenantId: string;
+  readonly tenantId: string | null;
   readonly messageType: string;
   readonly eventId: string;
 
@@ -22,7 +22,7 @@ export class DeliveryPayload {
   readonly capabilityExpiresAt?: Date;
 
   constructor(init: {
-    tenantId: string;
+    tenantId: string | null;
     messageType: string;
     eventId: string;
     to: string;
@@ -45,7 +45,7 @@ export class DeliveryPayload {
    * `JSON.stringify`, most structured loggers, and anything that walks an
    * object graph will call this. What comes back is safe to put in a log line.
    */
-  toJSON(): { tenantId: string; messageType: string; eventId: string; redacted: true } {
+  toJSON(): { tenantId: string | null; messageType: string; eventId: string; redacted: true } {
     return {
       tenantId: this.tenantId,
       messageType: this.messageType,

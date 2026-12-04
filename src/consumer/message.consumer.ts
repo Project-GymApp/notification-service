@@ -117,13 +117,15 @@ export class MessageConsumer {
         this.deps.metrics.circuit(this.deps.breaker.state);
         this.deps.metrics.delivered(payload.messageType);
         this.log.info('delivered', {
-          tenantId: payload.tenantId,
+          tenantId: payload.tenantId ?? undefined,
           messageType: payload.messageType,
           outcome: 'delivered',
         });
-        await this.settle(channel, msg, () =>
-          this.deps.notices.delivered({ tenantId: payload.tenantId, messageType: payload.messageType, requestEventId: payload.eventId }),
-        );
+        // Pre-tenant types have no tenant to attribute a notice to: metrics only.
+        const tenantId = payload.tenantId;
+        await this.settle(channel, msg, async () => {
+          if (tenantId) await this.deps.notices.delivered({ tenantId, messageType: payload.messageType, requestEventId: payload.eventId });
+        });
         return;
       }
 
@@ -192,7 +194,7 @@ export class MessageConsumer {
       // The broker has confirmed the copy on the delay queue, so the original can go.
       safeAck(channel, msg);
       this.log.warn('retry scheduled', {
-        tenantId: payload.tenantId,
+        tenantId: payload.tenantId ?? undefined,
         messageType: payload.messageType,
         attempt: decision.nextAttempt,
       });
@@ -225,15 +227,16 @@ export class MessageConsumer {
   }
 
   private async abandon(
-    tenantId: string,
+    tenantId: string | null,
     messageType: string,
     failureClass: Parameters<NoticePublisher['abandoned']>[0]['failureClass'],
     detail: string,
     requestEventId: string | undefined,
   ): Promise<void> {
     this.deps.metrics.abandoned(messageType, failureClass);
-    await this.deps.notices.abandoned({ tenantId, messageType, failureClass, requestEventId });
-    this.log.warn('abandoned', { tenantId, messageType, outcome: 'abandoned', failureClass, detail });
+    // No tenant, no notice (Audit stores tenant activity only); the counter above is the record.
+    if (tenantId) await this.deps.notices.abandoned({ tenantId, messageType, failureClass, requestEventId });
+    this.log.warn('abandoned', { tenantId: tenantId ?? undefined, messageType, outcome: 'abandoned', failureClass, detail });
   }
 
   /** Stop consuming while the breaker is open; probe once it half-opens. */

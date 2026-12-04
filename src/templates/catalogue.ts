@@ -17,6 +17,15 @@ export interface MessageType {
   readonly requiredVariables: readonly string[];
   readonly subject: string;
   readonly templateFile: string;
+  /**
+   * Pre-tenant class (010 R-610): sent before any gym exists, so the message
+   * carries `tenantId: null`. The ONLY types for which that is accepted; every
+   * other type with a null tenant is quarantined. No settle notice is
+   * published for them (Audit stores tenant activity only) - metrics count them.
+   */
+  readonly tenantless?: boolean;
+  /** Path (after the app base URL) of the link built from the capability; `{slug}` and `{token}` are filled in. */
+  readonly actionPath?: string;
 }
 
 /**
@@ -54,6 +63,23 @@ export const CATALOGUE: Readonly<Record<string, MessageType>> = Object.freeze({
     requiredVariables: ['gymName', 'changedAt'],
     subject: 'Tu contraseña en {{gymName}} ha cambiado',
     templateFile: 'password-changed.html',
+  },
+  SIGNUP_CONFIRMATION: {
+    code: 'SIGNUP_CONFIRMATION',
+    carriesCapability: true,
+    requiredVariables: ['gymName', 'gymSlug', 'ownerFirstName'],
+    subject: 'Confirma el registro de {{gymName}} en Virtue',
+    templateFile: 'signup-confirmation.html',
+    tenantless: true,
+    actionPath: '/signup/confirm?gym={slug}&c={token}',
+  },
+  SIGNUP_FAILED: {
+    code: 'SIGNUP_FAILED',
+    carriesCapability: false,
+    requiredVariables: ['gymName', 'gymSlug', 'ownerFirstName', 'reason'],
+    subject: 'No pudimos crear {{gymName}} en Virtue',
+    templateFile: 'signup-failed.html',
+    tenantless: true,
   },
 });
 

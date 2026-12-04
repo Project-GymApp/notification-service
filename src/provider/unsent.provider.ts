@@ -19,7 +19,7 @@ export class UnsentProvider implements DeliveryProvider {
 
   async send(request: SendRequest): Promise<SendResult> {
     // The tenant only: the address and body never reach a log (FR-033).
-    this.log.warn('message not sent: no provider key', { tenantId: request.tenantId, outcome: 'unsent' });
+    this.log.warn('message not sent: no provider key', { tenantId: request.tenantId ?? undefined, outcome: 'unsent' });
     return { outcome: 'delivered', providerReference: 'unsent' };
   }
 }

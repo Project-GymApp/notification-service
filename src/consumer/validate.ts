@@ -29,7 +29,8 @@ const envelopeSchema = z.object({
   eventId: z.string().min(1),
   eventType: z.string().min(1),
   eventVersion: z.number().int().positive().optional(),
-  tenantId: z.string().uuid(),
+  // The key is required; null is allowed here and then only for a pre-tenant type, below.
+  tenantId: z.string().uuid().nullable(),
   occurredAt: z.string().min(1),
   payload: z.object({
     type: z.string().min(1),
@@ -43,7 +44,7 @@ const envelopeSchema = z.object({
 export type ValidationResult =
   | { readonly outcome: 'ok'; readonly payload: DeliveryPayload }
   | { readonly outcome: 'quarantine'; readonly reason: string }
-  | { readonly outcome: 'abandon'; readonly tenantId: string; readonly reason: string };
+  | { readonly outcome: 'abandon'; readonly tenantId: string | null; readonly reason: string };
 
 export function validate(raw: unknown): ValidationResult {
   const parsed = envelopeSchema.safeParse(raw);
@@ -62,10 +63,18 @@ export function validate(raw: unknown): ValidationResult {
         };
   }
 
-  const { eventId, tenantId, payload } = parsed.data;
+  const { eventId, payload } = parsed.data;
+  const type = lookup(payload.type);
+
+  // A null tenant is the pre-tenant exception: two named types, nothing else.
+  // Anything else without a tenant is still quarantined, never defaulted (FR-017).
+  if (parsed.data.tenantId === null && !type?.tenantless) {
+    return { outcome: 'quarantine', reason: 'unresolvable tenant; invalid fields: tenantId' };
+  }
+  // Pre-tenant types never take a tenant, whatever was sent: no notice, no attribution.
+  const tenantId = type?.tenantless ? null : parsed.data.tenantId;
   const abandon = (reason: string): ValidationResult => ({ outcome: 'abandon', tenantId, reason });
 
-  const type = lookup(payload.type);
   if (!type) return abandon(`unknown message type: ${payload.type}`);
 
   if (!isPlausibleAddress(payload.to)) return abandon('destination is not a valid address');

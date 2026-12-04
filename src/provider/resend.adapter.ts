@@ -40,7 +40,7 @@ export class ResendAdapter implements DeliveryProvider {
           // Located in the provider's console by tenant, so per-message
           // questions are answerable without this service storing anything
           // (FR-053).
-          tags: [{ name: 'tenant', value: request.tenantId }],
+          tags: [{ name: 'tenant', value: request.tenantId ?? 'none' }],
         },
         // Acknowledgement happens AFTER sending, so a crash in between
         // guarantees the broker redelivers. This is what stops that becoming

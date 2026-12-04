@@ -131,3 +131,57 @@ describe('contract C20: the delivery request', () => {
     expect(html).toContain('&lt;script&gt;');
   });
 });
+
+describe('contract C20: the pre-tenant class (010 R-610)', () => {
+  const CONFIRMATION = {
+    type: 'SIGNUP_CONFIRMATION',
+    to: 'ana@norte.test',
+    variables: { gymName: 'Gimnasio Norte', gymSlug: 'norte', ownerFirstName: 'Ana' },
+    capability: 'confirmation-token-value',
+    capabilityExpiresAt: inThirtyMinutes(),
+  };
+  const FAILED = {
+    type: 'SIGNUP_FAILED',
+    to: 'ana@norte.test',
+    variables: { gymName: 'Gimnasio Norte', gymSlug: 'norte', ownerFirstName: 'Ana', reason: 'SLUG_TAKEN' },
+  };
+  const preTenant = (payload: Record<string, unknown>) => envelope(payload, { tenantId: null });
+
+  it.each([CONFIRMATION, FAILED])('accepts $type with a null tenant, and holds none', (payload) => {
+    const r = validate(preTenant(payload));
+    expect(r.outcome).toBe('ok');
+    if (r.outcome === 'ok') expect(r.payload.tenantId).toBeNull();
+  });
+
+  it.each(Object.keys(VALID))('quarantines a null tenant on %s', (type) => {
+    expect(validate(preTenant(VALID[type])).outcome).toBe('quarantine');
+  });
+
+  it('quarantines a null tenant on an unknown type', () => {
+    expect(validate(preTenant({ ...CONFIRMATION, type: 'NOT_A_TYPE' })).outcome).toBe('quarantine');
+  });
+
+  it.each([
+    ['confirmation without its capability', without(without(CONFIRMATION, 'capability'), 'capabilityExpiresAt')],
+    ['confirmation without ownerFirstName', { ...CONFIRMATION, variables: { gymName: 'G', gymSlug: 'norte' } }],
+    ['failure without a reason', { ...FAILED, variables: { gymName: 'G', gymSlug: 'norte', ownerFirstName: 'Ana' } }],
+    ['failure carrying a capability', { ...FAILED, capability: 'x', capabilityExpiresAt: inThirtyMinutes() }],
+  ])('abandons %s, with no tenant to attribute it to', (_n, payload) => {
+    expect(validate(preTenant(payload))).toMatchObject({ outcome: 'abandon', tenantId: null });
+  });
+
+  it('the confirmation link carries the short code and the token; the failure message carries no link', async () => {
+    const provider = new StubProvider();
+    const service = new DeliveryService({ provider, appBaseUrl: 'https://virtue.test' });
+    for (const payload of [CONFIRMATION, FAILED]) {
+      const r = validate(preTenant(payload));
+      if (r.outcome !== 'ok') throw new Error('invalid');
+      expect((await service.attempt(r.payload)).outcome).toBe('delivered');
+    }
+    const [confirmation, failed] = provider.sent;
+    expect(confirmation.html).toContain('https://virtue.test/signup/confirm?gym=norte&amp;c=confirmation-token-value');
+    expect(confirmation.subject).toContain('Gimnasio Norte');
+    expect(failed.html).toContain('SLUG_TAKEN');
+    expect(failed.html).not.toContain('href=');
+  });
+});
