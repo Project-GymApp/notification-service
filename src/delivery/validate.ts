@@ -1,6 +1,7 @@
-import { z } from 'zod';
+import { ValidationFailed, parseAs } from '../common/validation/parse-as';
 import { DeliveryPayload } from './delivery-payload';
 import { lookup } from '../templates/catalogue';
+import { SendEnvelopeDto } from './dto/send-envelope.dto';
 import type { ValidationResult } from './interfaces/validation-result.interface';
 
 /**
@@ -24,30 +25,17 @@ export const FAILURE_CLASSES = [
   'RENDER_FAILED',
 ] as const;
 
-const envelopeSchema = z.object({
-  eventId: z.string().min(1),
-  eventType: z.string().min(1),
-  eventVersion: z.number().int().positive().optional(),
-  // The key is required; null is allowed here and then only for a pre-tenant type, below.
-  tenantId: z.string().uuid().nullable(),
-  occurredAt: z.string().min(1),
-  payload: z.object({
-    type: z.string().min(1),
-    to: z.string().min(3),
-    variables: z.record(z.string(), z.string()).default({}),
-    capability: z.string().min(1).optional(),
-    capabilityExpiresAt: z.string().min(1).optional(),
-  }),
-});
-
 export function validate(raw: unknown): ValidationResult {
-  const parsed = envelopeSchema.safeParse(raw);
-  if (!parsed.success) {
+  let envelope: SendEnvelopeDto;
+  try {
+    envelope = parseAs(SendEnvelopeDto, raw);
+  } catch (err) {
+    if (!(err instanceof ValidationFailed)) throw err;
     // A missing or unusable tenant is the quarantine case: there is nothing to
     // attribute an abandonment notice to, and inventing one would default a
     // tenant, which FR-017 forbids outright.
-    const tenantBroken = parsed.error.issues.some((i) => i.path[0] === 'tenantId');
-    const fields = parsed.error.issues.map((i) => i.path.join('.') || '(root)').join(', ');
+    const tenantBroken = err.fields.includes('tenantId');
+    const fields = err.fields.map((f) => (f === '(body)' ? '(root)' : f)).join(', ');
     return tenantBroken
       ? { outcome: 'quarantine', reason: `unresolvable tenant; invalid fields: ${fields}` }
       : {
@@ -57,16 +45,17 @@ export function validate(raw: unknown): ValidationResult {
         };
   }
 
-  const { eventId, payload } = parsed.data;
+  const { eventId, payload } = envelope;
+  const variables = payload.variables ?? {};
   const type = lookup(payload.type);
 
   // A null tenant is the pre-tenant exception: two named types, nothing else.
   // Anything else without a tenant is still quarantined, never defaulted (FR-017).
-  if (parsed.data.tenantId === null && !type?.tenantless) {
+  if (envelope.tenantId === null && !type?.tenantless) {
     return { outcome: 'quarantine', reason: 'unresolvable tenant; invalid fields: tenantId' };
   }
   // Pre-tenant types never take a tenant, whatever was sent: no notice, no attribution.
-  const tenantId = type?.tenantless ? null : parsed.data.tenantId;
+  const tenantId = type?.tenantless ? null : envelope.tenantId;
   const abandon = (reason: string): ValidationResult => ({ outcome: 'abandon', tenantId, reason });
 
   if (!type) return abandon(`unknown message type: ${payload.type}`);
@@ -74,7 +63,7 @@ export function validate(raw: unknown): ValidationResult {
   if (!isPlausibleAddress(payload.to)) return abandon('destination is not a valid address');
 
   const missing = type.requiredVariables.filter(
-    (v) => typeof payload.variables[v] !== 'string' || payload.variables[v].trim() === '',
+    (v) => typeof variables[v] !== 'string' || variables[v].trim() === '',
   );
   if (missing.length > 0) return abandon(`missing required variable(s): ${missing.join(', ')}`);
 
@@ -102,7 +91,7 @@ export function validate(raw: unknown): ValidationResult {
       messageType: type.code,
       eventId,
       to: payload.to,
-      variables: payload.variables,
+      variables,
       capability: payload.capability,
       capabilityExpiresAt: expiresAt,
     }),
