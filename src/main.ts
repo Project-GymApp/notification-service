@@ -9,8 +9,8 @@ import { Logger } from './observability/logging';
  * Bootstraps the MANAGEMENT port only - 8184 by default.
  *
  * There is no application port and no operator port. The service subscribes
- * to a broker queue; it serves no business API to anyone (FR-020, FR-051).
- * It starts with the broker unreachable (FR-054, SC-019).
+ * to a broker queue; it serves no business API to anyone.
+ * It starts with the broker unreachable.
  */
 async function bootstrap(): Promise<void> {
   // abortOnError: false, or Nest calls process.abort() instead of rejecting.

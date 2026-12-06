@@ -1,20 +1,20 @@
 import { Counter, Gauge, Registry } from 'prom-client';
 import type { FailurePolicy } from './interfaces/failure-policy.interface';
 
-export const DEFAULT_FAILURE_POLICY: FailurePolicy = { thresholdPercent: 50, windowMs: 300_000, minAttempts: 5 };
+const DEFAULT_FAILURE_POLICY: FailurePolicy = { thresholdPercent: 50, windowMs: 300_000, minAttempts: 5 };
 
 /**
- * Aggregate metrics (FR-049).
+ * Aggregate metrics.
  *
  * NO TENANT LABEL. Hundreds of gyms would make tenant a high-cardinality
- * label, and FR-050 forbids it outright. Per-tenant questions are answered in
+ * label, so there is none. Per-tenant questions are answered in
  * the delivery provider's console, located by the tenant identifier this
- * service attaches to the provider's metadata (FR-053) - which keeps the
+ * service attaches to the provider's metadata - which keeps the
  * lookup possible without storing anything.
  *
  * No address and no message content appears here either.
  *
- * Sustained failure (FR-052, SC-015) is its own gauge rather than something to
+ * Sustained failure is its own gauge rather than something to
  * infer from counters: by design the requester is told nothing, so an alert on
  * `notification_delivery_failing` is the only way a broken path is noticed.
  */
@@ -69,12 +69,12 @@ export class Metrics {
     this.settle(true);
   }
 
-  /** An attempt that did not deliver - abandoned or sent to retry. Counts toward FR-052's rate. */
+  /** An attempt that did not deliver - abandoned or sent to retry. Counts toward the failure rate. */
   attemptFailed(): void {
     this.settle(false);
   }
 
-  /** FR-052: the breaker is open, or enough recent attempts failed. */
+  /** Delivery is failing: the breaker is open, or enough recent attempts failed. */
   isFailing(): boolean {
     // An open breaker stops attempts, which would empty the window and clear
     // the condition exactly while delivery is most broken.

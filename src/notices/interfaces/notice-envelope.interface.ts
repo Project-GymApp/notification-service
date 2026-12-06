@@ -2,10 +2,10 @@ import type { AbandonedPayload } from './abandoned-payload.interface';
 import type { DeliveredPayload } from './delivered-payload.interface';
 
 /**
- * Published notices (FR-045 to FR-048).
+ * Published notices.
  *
  * Audit consumes these; they are the service's only durable trace, and its
- * history lives there rather than here (FR-032).
+ * history lives there rather than here.
  *
  * No payload may carry an address, a capability, a rendered body or any
  * personal data. That holds by construction: the fields below are the whole

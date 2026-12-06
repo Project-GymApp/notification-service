@@ -49,7 +49,7 @@ export class NoticePublisher {
   }
 
   /**
-   * A notice is published at least once (contracts/events.md, Durability): a
+   * A notice is published at least once: a
    * redelivered request publishes it again. Deriving its id from the request's
    * makes the repeat carry the same eventId, which is what consumers
    * deduplicate on. A request too malformed to carry an id gets a fresh one.

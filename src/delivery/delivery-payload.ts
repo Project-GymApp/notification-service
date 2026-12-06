@@ -2,11 +2,10 @@
  * The one type in this service that ever holds sensitive material.
  *
  * Keeping it to a single file is deliberate: "what must not be logged" is then
- * one reviewable place rather than a convention spread across the codebase
- * (plan.md, Structure Decision).
+ * one reviewable place rather than a convention spread across the codebase.
  *
  * It must never be written to disk - the service owns no datastore, so there
- * is nowhere to write it (FR-029, FR-030) - and it redacts itself on
+ * is nowhere to write it - and it redacts itself on
  * serialisation, which closes the failure mode where a logger defeats the
  * whole design while every test still passes.
  */

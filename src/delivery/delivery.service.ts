@@ -21,7 +21,7 @@ export class DeliveryService {
     // Checked here, on receipt, and NOT left to the broker's message expiry.
     // A classic queue applies per-message expiry only at the head of the
     // queue, so a backlog can hold an expired message past its deadline. The
-    // broker expiry is a backstop; this check is the guarantee (FR-026).
+    // broker expiry is a backstop; this check is the guarantee.
     if (payload.hasExpired(now)) {
       return {
         outcome: 'abandoned',
@@ -44,8 +44,8 @@ export class DeliveryService {
       rendered = render(type, this.variablesFor(payload));
     } catch (err) {
       // A registered type whose file is missing abandons rather than sending
-      // an empty message (FR-013). Note the detail names the type and never
-      // the recipient (FR-022).
+      // an empty message. Note the detail names the type and never
+      // the recipient.
       const detail =
         err instanceof MissingTemplateError
           ? `no content for message type ${payload.messageType}`
@@ -60,7 +60,7 @@ export class DeliveryService {
       html: rendered.html,
       text: rendered.text,
       // Stable across redeliveries - this is what makes at-least-once
-      // delivery safe (FR-028).
+      // delivery safe.
       idempotencyKey: payload.eventId,
       tenantId: payload.tenantId,
     });
@@ -70,7 +70,7 @@ export class DeliveryService {
         return { outcome: 'delivered', providerReference: result.providerReference };
       case 'rejected':
         // Permanent. Retrying an address the provider refuses only wastes
-        // attempts the capability does not have time for (FR-027).
+        // attempts the capability does not have time for.
         return {
           outcome: 'abandoned',
           failureClass: 'PROVIDER_REJECTED_ADDRESS',
@@ -95,7 +95,7 @@ export class DeliveryService {
       const slug = encodeURIComponent(payload.variables.gymSlug ?? '');
       const token = encodeURIComponent(payload.capability);
       // The gym's short code is in the link, so following it lands on that gym's
-      // page and the recipient never types a code (FR-012a).
+      // page and the recipient never types a code.
       const path = lookup(payload.messageType)?.actionPath ?? '/g/{slug}/set-password?c={token}';
       vars.actionUrl = this.deps.appBaseUrl.replace(/\/+$/, '') + path.replace('{slug}', slug).replace('{token}', token);
     }

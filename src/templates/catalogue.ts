@@ -8,20 +8,20 @@ import { MissingTemplateError } from './missing-template.error';
  *
  * Content is versioned in git, reviewed in a pull request before it reaches
  * anyone, and reverted by reverting a commit. Changing an email ships this
- * service and no other, which is all FR-011 requires.
+ * service and no other.
  *
  * This is also the last thing that would have needed a datastore. Keeping it
- * here is what lets the service stay stateless (research R-103).
+ * here is what lets the service stay stateless.
  */
 
 /**
  * `gymName` is required by every type because every message must name the gym
- * it concerns (FR-014). It arrives in the message and is never fetched from
- * another service (FR-004) or retained (FR-029).
+ * it concerns. It arrives in the message and is never fetched from
+ * another service or retained.
  *
  * `gymSlug` is required by the capability-bearing types because the link must
  * carry the gym's short code, so following it establishes which gym the
- * recipient is acting on without them knowing or typing it (FR-012a). That is
+ * recipient is acting on without them knowing or typing it. That is
  * what makes the short code something staff never have to remember.
  *
  * `actionUrl` and `expiresAt` are NOT listed: they are derived by the consumer
@@ -69,8 +69,6 @@ export const CATALOGUE: Readonly<Record<string, MessageType>> = Object.freeze({
   },
 });
 
-export const MESSAGE_TYPE_CODES = Object.freeze(Object.keys(CATALOGUE));
-
 export function lookup(code: string): MessageType | undefined {
   return Object.prototype.hasOwnProperty.call(CATALOGUE, code) ? CATALOGUE[code] : undefined;
 }
@@ -82,7 +80,7 @@ const cache = new Map<string, string>();
  * Loads a template body from disk.
  *
  * A registered type whose file is missing causes its messages to be abandoned
- * rather than delivered empty (FR-013). A foreign key cannot express that -
+ * rather than delivered empty. A foreign key cannot express that -
  * the file may legitimately be absent mid-deployment - so it is a check with a
  * test behind it.
  */
@@ -101,9 +99,4 @@ export function loadTemplate(type: MessageType): string {
 
   cache.set(type.code, body);
   return body;
-}
-
-/** Test-only: clears the cache so a template can be swapped mid-suite. */
-export function clearTemplateCache(): void {
-  cache.clear();
 }

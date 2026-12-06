@@ -5,13 +5,12 @@ import { ArrayMinSize, IsArray, IsInt, IsString, Max, Min, MinLength, ValidateBy
 /**
  * Every operational bound is configuration, not code.
  *
- * The spec requires the retry bounds (FR-025) and the circuit-breaker
- * thresholds (FR-028a) to be stated and changeable without a release. The
- * values in .env.example are starting points chosen by research R-107; nothing
- * in the design depends on their magnitude.
+ * The retry bounds and the circuit-breaker thresholds must be stated and
+ * changeable without a release. The values in .env.example are starting
+ * points; nothing in the design depends on their magnitude.
  *
  * Note what is absent: no database URL, no cache URL, no connection pool. The
- * service owns no datastore (FR-029).
+ * service owns no datastore.
  */
 const IsUrl = () =>
   ValidateBy({ name: 'isUrl', validator: { validate: (v) => typeof v === 'string' && URL.canParse(v) } });
@@ -46,7 +45,7 @@ export class AppConfig {
   @IsString() @MinLength(1) SENDING_LOCAL_PART = 'no-reply';
 
   // Links in messages are built from this plus the gym's short code, so a
-  // recipient never types the code (FR-012a).
+  // recipient never types the code.
   @IsUrl() APP_BASE_URL!: string;
 
   @Int(1) RETRY_MAX_ATTEMPTS = 4;
@@ -55,7 +54,7 @@ export class AppConfig {
   @Int(1) BREAKER_FAILURE_THRESHOLD = 5;
   @Int(1000) BREAKER_RESET_MS = 60_000;
 
-  // The sustained-failure condition (FR-052, SC-015): failing while this share
+  // The sustained-failure condition: failing while this share
   // of the attempts settled in the window did not deliver.
   @Int(1) @Max(100) FAILURE_ALERT_THRESHOLD_PERCENT = 50;
   @Int(1000) FAILURE_ALERT_WINDOW_MS = 300_000;

@@ -4,7 +4,7 @@ import { Broker } from '../messaging/broker';
 import { AmqpNoticeTransport } from './amqp-notice.transport';
 import { NoticePublisher } from './notice.publisher';
 
-/** notification.message.delivered | abandoned, onto the platform broker (FR-045 to FR-048). */
+/** notification.message.delivered | abandoned, onto the platform broker. */
 @Module({
   imports: [MessagingModule],
   providers: [

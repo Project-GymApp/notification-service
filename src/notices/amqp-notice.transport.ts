@@ -7,11 +7,11 @@ import { NoticeNotConfirmed } from './notice-not-confirmed.error';
 /**
  * Publishes notices onto the platform broker.
  *
- * Routing key is the event type, per 001 contracts/events.md. Audit is the
- * consumer; this service keeps no history of its own (FR-032).
+ * Routing key is the event type, as the platform's events contract says. Audit is the
+ * consumer; this service keeps no history of its own.
  *
- * A notice must not be lost (FR-047), and this service has no datastore to
- * hold one in (FR-029). So it is held where it already is: the consumed
+ * A notice must not be lost, and this service has no datastore to
+ * hold one in. So it is held where it already is: the consumed
  * message stays unacknowledged at the broker until the notice is confirmed.
  * An unconfirmed notice throws, the consumer requeues the message instead of
  * acknowledging it, and the redelivery - one email, by the idempotency key -

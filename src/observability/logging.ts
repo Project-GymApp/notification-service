@@ -13,10 +13,10 @@ const ALLOWED: ReadonlyArray<keyof LogContext> = [
 
 /**
  * Structured logging carrying tenant and correlation id, with personal data
- * structurally excluded (FR-033).
+ * structurally excluded.
  *
  * The only sensitive type in the service redacts itself on serialisation
- * (consumer/payload.ts), so this logger cannot leak one even if handed a
+ * (delivery/delivery-payload.ts), so this logger cannot leak one even if handed a
  * payload by mistake. This narrows the fields it will emit on top of that:
  * belt and braces, because a logger is the likeliest route for a capability
  * to escape.

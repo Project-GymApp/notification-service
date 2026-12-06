@@ -27,13 +27,12 @@ export function decideRetry(
 
   const base = policy.delaysMs[currentAttempt - 1] ?? policy.delaysMs.at(-1) ?? 60_000;
   // Jitter stops every queued message striking a recovering provider in the
-  // same instant (FR-025).
+  // same instant.
   const delay = withJitter(base, random);
 
   // The capability's expiry is an absolute ceiling and must survive the
   // republish. Without recomputing it here, a retried message would carry a
-  // fresh TTL and could outlive the secret it holds - the exact thing FR-035
-  // exists to prevent.
+  // fresh TTL and could outlive the secret it holds.
   const remaining = payload.msUntilExpiry(now);
   if (remaining !== undefined) {
     if (remaining <= 0) {

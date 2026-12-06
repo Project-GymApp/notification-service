@@ -11,7 +11,7 @@ import { DeliveryService } from './delivery.service';
 import { MessageConsumer } from './delivery.consumer';
 
 /**
- * Subscribe, validate, deliver, notice, acknowledge (contracts/delivery.md).
+ * Subscribe, validate, deliver, notice, acknowledge.
  * The handler is registered at bootstrap; the broker attaches it whenever it
  * is (re)connected.
  */

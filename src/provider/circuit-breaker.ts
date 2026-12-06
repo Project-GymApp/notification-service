@@ -1,7 +1,7 @@
 import type { CircuitState } from './interfaces/circuit-state.interface';
 
 /**
- * Protects this service from a failing provider (FR-028a).
+ * Protects this service from a failing provider.
  *
  * Without it, every consumer blocks on timeouts to a dead host and a provider
  * outage becomes an outage here. When the breaker opens, consumption stops and

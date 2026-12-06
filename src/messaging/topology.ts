@@ -1,5 +1,5 @@
 /**
- * Broker topology (contracts/delivery.md, research R-104).
+ * Broker topology.
  *
  * Backoff is implemented in broker configuration rather than code: a retry
  * queue with a message TTL and no consumer, dead-lettering back to the main
@@ -7,7 +7,7 @@
  *
  * Note what is deliberately absent: a long-retention dead-letter queue. An
  * expired reset email has no diagnostic value, and retaining one is the single
- * thing this design forbids (FR-030).
+ * thing this design forbids.
  */
 import type { Channel } from 'amqplib';
 

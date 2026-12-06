@@ -128,13 +128,14 @@ src/
   main.ts            management port 8184 only
   app.module.ts      AppModule.forRoot(env): configuration validated from env, never written back
   config/            AppConfig - every bound validated at start, named but never echoed
-  broker/            BrokerModule - connection, topology; connects at bootstrap, never throws
-  consumer/          ConsumerModule - subscribe, validate, deliver, notice, acknowledge
-  provider/          ProviderModule - the delivery-provider port, the Resend adapter, the breaker
+  messaging/         MessagingModule - connection, topology; connects at bootstrap, never throws
+  delivery/          DeliveryModule - subscribe, validate (DTOs through parseAs), deliver, notice, acknowledge
+  provider/          ProviderModule - the delivery-provider port (interfaces/ and a token), the Resend adapter, the breaker
   notices/           NoticesModule - delivered | abandoned
   templates/         the three message types and their content
   health/            HealthModule - Terminus /health, /metrics
   observability/     logging, metrics
+  common/            parseAs and its validators
 ```
 
 Tests boot `AppModule` through `@nestjs/testing` and replace `DELIVERY_PROVIDER` with a stub, so

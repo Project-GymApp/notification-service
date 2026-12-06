@@ -15,12 +15,12 @@ import { Logger } from '../observability/logging';
 import type { ConsumerDeps } from './interfaces/consumer-deps.interface';
 
 /**
- * The settle path (contracts/delivery.md).
+ * The settle path.
  *
  * Order matters and is not negotiable: deliver, publish the notice, THEN
  * acknowledge. Acknowledging first would mean a crash loses a password reset;
  * acknowledging last means a crash redelivers it, which is why the provider
- * receives a stable idempotency key (FR-028).
+ * receives a stable idempotency key.
  */
 @Injectable()
 export class MessageConsumer {
@@ -53,7 +53,7 @@ export class MessageConsumer {
   private async handle(msg: ConsumeMessage, channel: Channel): Promise<void> {
     // The circuit is open and this message was already in flight when it
     // opened. Put it back untouched; consumption has been stopped elsewhere,
-    // so nothing further arrives (FR-028a).
+    // so nothing further arrives.
     //
     // Deliberately does NOT cancel the consumer here: several handlers run
     // concurrently, and cancelling the same tag from each of them closes the
@@ -80,7 +80,7 @@ export class MessageConsumer {
 
     if (result.outcome === 'quarantine') {
       // No resolvable tenant. A notice needs one and inventing it would
-      // default a tenant, which FR-017 forbids outright. Count it and drop it.
+      // default a tenant, which is never allowed. Count it and drop it.
       this.deps.metrics.quarantine();
       this.log.warn('message quarantined', { detail: result.reason });
       safeAck(channel, msg);
@@ -125,7 +125,7 @@ export class MessageConsumer {
         // A rejected address is the provider working correctly - it says
         // nothing about provider health, so it must not count toward the
         // breaker or a typo would open it. It is still a message that did not
-        // arrive, so it counts toward the sustained-failure rate (FR-052).
+        // arrive, so it counts toward the sustained-failure rate.
         this.deps.metrics.attemptFailed();
         await this.settle(channel, msg, () =>
           this.abandon(payload.tenantId, payload.messageType, settlement.failureClass, settlement.detail, payload.eventId),
@@ -198,8 +198,8 @@ export class MessageConsumer {
   }
 
   /**
-   * Acknowledges `msg` only once its notice is confirmed by the broker
-   * (FR-047). Until then the message itself is the durable record: requeued,
+   * Acknowledges `msg` only once its notice is confirmed by the broker.
+   * Until then the message itself is the durable record: requeued,
    * it comes back, the provider's idempotency key keeps it to one email, and
    * the notice is published on that pass.
    *

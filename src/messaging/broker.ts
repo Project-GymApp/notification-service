@@ -7,8 +7,8 @@ import type { MessageHandler } from './interfaces/message-handler.interface';
 /**
  * Owns the connection and channel, and keeps them alive.
  *
- * The service MUST start and report healthy with the broker unreachable
- * (FR-054, SC-019), so `start()` never throws on a failed connection - it
+ * The service MUST start and report healthy with the broker unreachable,
+ * so `start()` never throws on a failed connection - it
  * schedules a retry and returns. Health is not tied to broker reachability;
  * an orchestrator must not stop routing to a service that is working.
  */
@@ -89,7 +89,7 @@ export class Broker {
         void handler(msg, channel);
       },
       // Manual acknowledgement. The broker keeps the message until we settle,
-      // which is what makes a crash mid-delivery safe (contracts/delivery.md).
+      // which is what makes a crash mid-delivery safe.
       { noAck: false },
     );
     this.consumerTag = consumerTag;
@@ -99,8 +99,7 @@ export class Broker {
    * Stops delivery without closing the connection.
    *
    * This is what the circuit breaker uses: messages stay queued at the broker,
-   * which is where a backlog belongs, rather than being consumed and dropped
-   * (FR-028a).
+   * which is where a backlog belongs, rather than being consumed and dropped.
    */
   async pauseConsuming(): Promise<void> {
     const tag = this.consumerTag;
@@ -130,7 +129,7 @@ export class Broker {
    *
    * The consumer acknowledges what it consumed only after this resolves true,
    * so a message the broker never took - a notice, a retry copy - cannot be
-   * lost: the original is redelivered instead (FR-047).
+   * lost: the original is redelivered instead.
    */
   publish(exchange: string, routingKey: string, body: unknown, options: Record<string, unknown> = {}): Promise<boolean> {
     const channel = this.channel;

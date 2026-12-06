@@ -6,7 +6,7 @@ export interface MessageType {
   readonly subject: string;
   readonly templateFile: string;
   /**
-   * Pre-tenant class (010 R-610): sent before any gym exists, so the message
+   * Pre-tenant class: sent before any gym exists, so the message
    * carries `tenantId: null`. The ONLY types for which that is accepted; every
    * other type with a null tenant is quarantined. No settle notice is
    * published for them (Audit stores tenant activity only) - metrics count them.

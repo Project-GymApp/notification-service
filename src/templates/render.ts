@@ -3,7 +3,7 @@ import { type MessageType } from './interfaces/message-type.interface';
 import type { RenderedMessage } from './interfaces/rendered-message.interface';
 
 /**
- * Substitutes variables as TEXT, never as structure (FR-012).
+ * Substitutes variables as TEXT, never as structure.
  *
  * This is deliberately a small hand-written substitution rather than a
  * templating engine. Every general-purpose engine has an escape hatch for raw
@@ -11,9 +11,9 @@ import type { RenderedMessage } from './interfaces/rendered-message.interface';
  * function makes is that no such hatch exists. A publisher-supplied value can
  * never add markup, a link, or a tag, however it is written.
  *
- * The spec's example is a gym name of
+ * For example, a gym name of
  * `<script>alert(1)</script> [click here](http://evil.test)`; it must arrive
- * as visible text (SC-008).
+ * as visible text.
  */
 const PLACEHOLDER = /\{\{\s*([a-zA-Z][a-zA-Z0-9_]*)\s*\}\}/g;
 
@@ -38,7 +38,7 @@ function substitute(
   return template.replace(PLACEHOLDER, (whole, name: string) => {
     const value = variables[name];
     // An unknown placeholder is left verbatim rather than blanked. Validation
-    // has already refused a message missing a required variable (FR-016), so
+    // has already refused a message missing a required variable, so
     // reaching here means the template references something the catalogue does
     // not declare - a bug that should be visible, not silently swallowed.
     if (value === undefined) return whole;

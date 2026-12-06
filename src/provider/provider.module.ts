@@ -10,7 +10,7 @@ type Config = ConfigService<AppConfig, true>;
 
 /**
  * The delivery provider behind its port, and the breaker that protects this
- * service from it (FR-028a). Tests replace DELIVERY_PROVIDER with a stub, so
+ * service from it. Tests replace DELIVERY_PROVIDER with a stub, so
  * `pnpm test` needs no provider key.
  */
 @Module({

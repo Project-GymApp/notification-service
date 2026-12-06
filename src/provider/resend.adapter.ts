@@ -25,8 +25,8 @@ export class ResendAdapter implements DeliveryProvider {
     try {
       const { data, error } = await this.client.emails.send(
         {
-          // The gym's display name over the single platform-verified domain
-          // (FR-014, FR-014b). A recipient can tell which gym a password link
+          // The gym's display name over the single platform-verified domain.
+          // A recipient can tell which gym a password link
           // belongs to without opening it - the deciding consideration, since
           // a password link that reads as phishing is the worst one to be
           // mistrusted.
@@ -36,13 +36,12 @@ export class ResendAdapter implements DeliveryProvider {
           html: request.html,
           text: request.text,
           // Located in the provider's console by tenant, so per-message
-          // questions are answerable without this service storing anything
-          // (FR-053).
+          // questions are answerable without this service storing anything.
           tags: [{ name: 'tenant', value: request.tenantId ?? 'none' }],
         },
         // Acknowledgement happens AFTER sending, so a crash in between
         // guarantees the broker redelivers. This is what stops that becoming
-        // two password emails (FR-028).
+        // two password emails.
         { idempotencyKey: request.idempotencyKey },
       );
 
