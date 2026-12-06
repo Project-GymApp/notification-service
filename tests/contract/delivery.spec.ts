@@ -1,5 +1,5 @@
-import { DeliveryService } from '../../src/consumer/delivery.service';
-import { validate } from '../../src/consumer/validate';
+import { DeliveryService } from '../../src/delivery/delivery.service';
+import { validate } from '../../src/delivery/validate';
 import { StubProvider } from '../support/stub-provider';
 
 /**

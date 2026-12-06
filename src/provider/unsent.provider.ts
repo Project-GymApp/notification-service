@@ -1,5 +1,7 @@
 import { Logger } from '../observability/logging';
-import type { DeliveryProvider, SendRequest, SendResult } from './delivery-provider.port';
+import type { DeliveryProvider } from './interfaces/delivery-provider.interface';
+import type { SendRequest } from './interfaces/send-request.interface';
+import type { SendResult } from './interfaces/send-result.interface';
 
 /**
  * The provider when PROVIDER_API_KEY is blank: local development, where the

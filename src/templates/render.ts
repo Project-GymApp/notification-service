@@ -1,10 +1,6 @@
-import { loadTemplate, type MessageType } from './catalogue';
-
-export interface RenderedMessage {
-  readonly subject: string;
-  readonly html: string;
-  readonly text: string;
-}
+import { loadTemplate } from './catalogue';
+import { type MessageType } from './interfaces/message-type.interface';
+import type { RenderedMessage } from './interfaces/rendered-message.interface';
 
 /**
  * Substitutes variables as TEXT, never as structure (FR-012).

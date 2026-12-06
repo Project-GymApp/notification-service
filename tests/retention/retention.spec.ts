@@ -1,9 +1,9 @@
 import { resolve } from 'node:path';
 import { LeakDetector } from '../support/leak-detector';
 import { StubProvider } from '../support/stub-provider';
-import { DeliveryService } from '../../src/consumer/delivery.service';
-import { validate } from '../../src/consumer/validate';
-import { DeliveryPayload } from '../../src/consumer/payload';
+import { DeliveryService } from '../../src/delivery/delivery.service';
+import { validate } from '../../src/delivery/validate';
+import { DeliveryPayload } from '../../src/delivery/delivery-payload';
 
 /**
  * FR-034 - the test this service exists for.

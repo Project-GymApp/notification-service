@@ -1,4 +1,7 @@
 import { Counter, Gauge, Registry } from 'prom-client';
+import type { FailurePolicy } from './interfaces/failure-policy.interface';
+
+export const DEFAULT_FAILURE_POLICY: FailurePolicy = { thresholdPercent: 50, windowMs: 300_000, minAttempts: 5 };
 
 /**
  * Aggregate metrics (FR-049).
@@ -15,17 +18,6 @@ import { Counter, Gauge, Registry } from 'prom-client';
  * infer from counters: by design the requester is told nothing, so an alert on
  * `notification_delivery_failing` is the only way a broken path is noticed.
  */
-export interface FailurePolicy {
-  /** Failed share of settled attempts, in percent, at or above which delivery is failing. */
-  readonly thresholdPercent: number;
-  /** The rolling window the rate is taken over. */
-  readonly windowMs: number;
-  /** Below this many attempts in the window the rate says nothing, and the condition stays clear. */
-  readonly minAttempts: number;
-}
-
-export const DEFAULT_FAILURE_POLICY: FailurePolicy = { thresholdPercent: 50, windowMs: 300_000, minAttempts: 5 };
-
 export class Metrics {
   readonly registry = new Registry();
 

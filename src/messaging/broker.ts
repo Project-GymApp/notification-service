@@ -1,16 +1,8 @@
-import amqplib, { type Channel, type ChannelModel, type ConfirmChannel, type ConsumeMessage } from 'amqplib';
+import amqplib, { type ChannelModel, type ConfirmChannel } from 'amqplib';
 import { declareTopology } from './topology';
 import { Logger } from '../observability/logging';
-
-export interface BrokerOptions {
-  readonly url: string;
-  readonly retryDelaysMs: number[];
-  readonly prefetch?: number;
-  /** Delay between reconnection attempts. Short, because the broker is local. */
-  readonly reconnectDelayMs?: number;
-}
-
-export type MessageHandler = (msg: ConsumeMessage, channel: Channel) => Promise<void>;
+import type { BrokerOptions } from './interfaces/broker-options.interface';
+import type { MessageHandler } from './interfaces/message-handler.interface';
 
 /**
  * Owns the connection and channel, and keeps them alive.

@@ -1,3 +1,5 @@
+import type { CircuitState } from './interfaces/circuit-state.interface';
+
 /**
  * Protects this service from a failing provider (FR-028a).
  *
@@ -5,8 +7,6 @@
  * outage becomes an outage here. When the breaker opens, consumption stops and
  * the backlog waits at the broker - which is where a backlog belongs.
  */
-export type CircuitState = 'closed' | 'open' | 'half-open';
-
 export class CircuitBreaker {
   private failures = 0;
   private openedAt: number | undefined;

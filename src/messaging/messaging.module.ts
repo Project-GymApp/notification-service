@@ -1,7 +1,7 @@
 import { Module, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/app-config';
-import { Broker } from './connection';
+import { Broker } from './broker';
 
 type Config = ConfigService<AppConfig, true>;
 
@@ -21,7 +21,7 @@ type Config = ConfigService<AppConfig, true>;
   ],
   exports: [Broker],
 })
-export class BrokerModule implements OnApplicationBootstrap, OnModuleDestroy {
+export class MessagingModule implements OnApplicationBootstrap, OnModuleDestroy {
   constructor(private readonly broker: Broker) {}
 
   onApplicationBootstrap(): Promise<void> {

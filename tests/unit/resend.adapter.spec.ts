@@ -2,7 +2,7 @@ const send = jest.fn();
 jest.mock('resend', () => ({ Resend: jest.fn().mockImplementation(() => ({ emails: { send } })) }));
 
 import { ResendAdapter } from '../../src/provider/resend.adapter';
-import type { SendRequest } from '../../src/provider/delivery-provider.port';
+import type { SendRequest } from '../../src/provider/interfaces/send-request.interface';
 
 /**
  * FR-053: per-message detail lives in the provider's console, so the tenant

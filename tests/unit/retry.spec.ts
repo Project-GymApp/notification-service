@@ -1,5 +1,5 @@
-import { DeliveryPayload } from '../../src/consumer/payload';
-import { decideRetry } from '../../src/consumer/retry';
+import { DeliveryPayload } from '../../src/delivery/delivery-payload';
+import { decideRetry } from '../../src/delivery/retry';
 
 /**
  * FR-025, FR-026, FR-035: retries are bounded, jittered, and never outlive the

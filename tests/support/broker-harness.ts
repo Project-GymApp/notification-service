@@ -3,10 +3,10 @@ import amqplib, { type ChannelModel, type Channel } from 'amqplib';
 import { randomUUID } from 'node:crypto';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module';
-import { Broker } from '../../src/broker/connection';
-import { EXCHANGE, SEND_ROUTING_KEY, SEND_QUEUE } from '../../src/broker/topology';
+import { Broker } from '../../src/messaging/broker';
+import { EXCHANGE, SEND_ROUTING_KEY, SEND_QUEUE } from '../../src/messaging/topology';
 import { CircuitBreaker } from '../../src/provider/circuit-breaker';
-import { DELIVERY_PROVIDER } from '../../src/provider/delivery-provider.port';
+import { DELIVERY_PROVIDER } from '../../src/provider/delivery-provider.token';
 import { Metrics } from '../../src/observability/metrics';
 import { StubProvider } from './stub-provider';
 

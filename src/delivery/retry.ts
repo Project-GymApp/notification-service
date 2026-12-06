@@ -1,22 +1,9 @@
-import { RETRY_EXCHANGE, retryQueueName, withJitter } from '../broker/topology';
-import type { DeliveryPayload } from './payload';
+import { RETRY_EXCHANGE, retryQueueName, withJitter } from '../messaging/topology';
+import type { DeliveryPayload } from './delivery-payload';
+import type { RetryDecision } from './interfaces/retry-decision.interface';
+import type { RetryPolicy } from './interfaces/retry-policy.interface';
 
 export const ATTEMPT_HEADER = 'x-virtue-attempt';
-
-export interface RetryDecision {
-  readonly action: 'retry' | 'giveUp';
-  /** Which delay queue to republish into. Present only when retrying. */
-  readonly routingKey?: string;
-  /** Broker expiry for the republished copy, in milliseconds, as a string. */
-  readonly expiration?: string;
-  readonly nextAttempt?: number;
-  readonly reason?: string;
-}
-
-export interface RetryPolicy {
-  readonly maxAttempts: number;
-  readonly delaysMs: number[];
-}
 
 /**
  * Decides what happens to a message whose delivery failed transiently.

@@ -1,5 +1,5 @@
-import { DeliveryService } from '../../src/consumer/delivery.service';
-import { DeliveryPayload } from '../../src/consumer/payload';
+import { DeliveryService } from '../../src/delivery/delivery.service';
+import { DeliveryPayload } from '../../src/delivery/delivery-payload';
 import { ResendAdapter } from '../../src/provider/resend.adapter';
 import { LeakDetector } from '../support/leak-detector';
 

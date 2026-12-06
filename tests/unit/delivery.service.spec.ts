@@ -1,5 +1,5 @@
-import { DeliveryService } from '../../src/consumer/delivery.service';
-import { DeliveryPayload } from '../../src/consumer/payload';
+import { DeliveryService } from '../../src/delivery/delivery.service';
+import { DeliveryPayload } from '../../src/delivery/delivery-payload';
 import { StubProvider } from '../support/stub-provider';
 
 const payload = (over: Partial<ConstructorParameters<typeof DeliveryPayload>[0]> = {}) =>

@@ -1,4 +1,4 @@
-import { validate } from '../../src/consumer/validate';
+import { validate } from '../../src/delivery/validate';
 
 const base = {
   eventId: 'evt-1',

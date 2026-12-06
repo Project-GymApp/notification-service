@@ -1,26 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Channel, ConsumeMessage } from 'amqplib';
-import { Broker } from '../broker/connection';
+import { Broker } from '../messaging/broker';
 import type { AppConfig } from '../config/app-config';
-import { SEND_QUEUE } from '../broker/topology';
+import { SEND_QUEUE } from '../messaging/topology';
 import { validate } from './validate';
 import { DeliveryService } from './delivery.service';
-import { ATTEMPT_HEADER, attemptOf, decideRetry, RETRY_EXCHANGE, type RetryPolicy } from './retry';
-import type { DeliveryPayload } from './payload';
-import { NoticePublisher } from '../notices/publisher';
+import { ATTEMPT_HEADER, attemptOf, decideRetry, RETRY_EXCHANGE } from './retry';
+import type { DeliveryPayload } from './delivery-payload';
+import { NoticePublisher } from '../notices/notice.publisher';
 import { CircuitBreaker } from '../provider/circuit-breaker';
 import { Metrics } from '../observability/metrics';
 import { Logger } from '../observability/logging';
-
-export interface ConsumerDeps {
-  readonly broker: Broker;
-  readonly delivery: DeliveryService;
-  readonly notices: NoticePublisher;
-  readonly breaker: CircuitBreaker;
-  readonly metrics: Metrics;
-  readonly retry: RetryPolicy;
-}
+import type { ConsumerDeps } from './interfaces/consumer-deps.interface';
 
 /**
  * The settle path (contracts/delivery.md).

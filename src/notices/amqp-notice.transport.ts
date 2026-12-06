@@ -1,6 +1,8 @@
-import type { Broker } from '../broker/connection';
-import { EXCHANGE } from '../broker/topology';
-import type { NoticeEnvelope, NoticeTransport } from './publisher';
+import type { Broker } from '../messaging/broker';
+import { EXCHANGE } from '../messaging/topology';
+import type { NoticeEnvelope } from './interfaces/notice-envelope.interface';
+import type { NoticeTransport } from './interfaces/notice-transport.interface';
+import { NoticeNotConfirmed } from './notice-not-confirmed.error';
 
 /**
  * Publishes notices onto the platform broker.
@@ -15,13 +17,6 @@ import type { NoticeEnvelope, NoticeTransport } from './publisher';
  * acknowledging it, and the redelivery - one email, by the idempotency key -
  * publishes the notice again.
  */
-export class NoticeNotConfirmed extends Error {
-  constructor(readonly eventType: string) {
-    super(`${eventType} notice not confirmed by the broker`);
-    this.name = 'NoticeNotConfirmed';
-  }
-}
-
 export class AmqpNoticeTransport implements NoticeTransport {
   constructor(private readonly broker: Broker) {}
 

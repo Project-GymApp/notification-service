@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { DeliveryPayload } from './payload';
+import { DeliveryPayload } from './delivery-payload';
 import { lookup } from '../templates/catalogue';
+import type { ValidationResult } from './interfaces/validation-result.interface';
 
 /**
  * Validation at the trust boundary (FR-016).
@@ -23,8 +24,6 @@ export const FAILURE_CLASSES = [
   'RENDER_FAILED',
 ] as const;
 
-export type FailureClass = (typeof FAILURE_CLASSES)[number];
-
 const envelopeSchema = z.object({
   eventId: z.string().min(1),
   eventType: z.string().min(1),
@@ -40,11 +39,6 @@ const envelopeSchema = z.object({
     capabilityExpiresAt: z.string().min(1).optional(),
   }),
 });
-
-export type ValidationResult =
-  | { readonly outcome: 'ok'; readonly payload: DeliveryPayload }
-  | { readonly outcome: 'quarantine'; readonly reason: string }
-  | { readonly outcome: 'abandon'; readonly tenantId: string | null; readonly reason: string };
 
 export function validate(raw: unknown): ValidationResult {
   const parsed = envelopeSchema.safeParse(raw);

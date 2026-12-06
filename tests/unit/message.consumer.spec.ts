@@ -1,10 +1,13 @@
 import { ConfigService } from '@nestjs/config';
 import type { Channel, ConsumeMessage } from 'amqplib';
-import type { Broker, MessageHandler } from '../../src/broker/connection';
-import { DeliveryService } from '../../src/consumer/delivery.service';
-import { MessageConsumer } from '../../src/consumer/message.consumer';
-import { NoticePublisher, type NoticeEnvelope, type NoticeTransport } from '../../src/notices/publisher';
-import { NoticeNotConfirmed } from '../../src/notices/amqp-transport';
+import type { Broker } from '../../src/messaging/broker';
+import type { MessageHandler } from '../../src/messaging/interfaces/message-handler.interface';
+import { DeliveryService } from '../../src/delivery/delivery.service';
+import { MessageConsumer } from '../../src/delivery/delivery.consumer';
+import { NoticePublisher } from '../../src/notices/notice.publisher';
+import { type NoticeEnvelope } from '../../src/notices/interfaces/notice-envelope.interface';
+import { type NoticeTransport } from '../../src/notices/interfaces/notice-transport.interface';
+import { NoticeNotConfirmed } from '../../src/notices/notice-not-confirmed.error';
 import { Metrics } from '../../src/observability/metrics';
 import { CircuitBreaker } from '../../src/provider/circuit-breaker';
 import { StubProvider } from '../support/stub-provider';

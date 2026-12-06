@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { MessageType } from './interfaces/message-type.interface';
+import { MissingTemplateError } from './missing-template.error';
 
 /**
  * The message catalogue - files, not rows.
@@ -11,22 +13,6 @@ import { join } from 'node:path';
  * This is also the last thing that would have needed a datastore. Keeping it
  * here is what lets the service stay stateless (research R-103).
  */
-export interface MessageType {
-  readonly code: string;
-  readonly carriesCapability: boolean;
-  readonly requiredVariables: readonly string[];
-  readonly subject: string;
-  readonly templateFile: string;
-  /**
-   * Pre-tenant class (010 R-610): sent before any gym exists, so the message
-   * carries `tenantId: null`. The ONLY types for which that is accepted; every
-   * other type with a null tenant is quarantined. No settle notice is
-   * published for them (Audit stores tenant activity only) - metrics count them.
-   */
-  readonly tenantless?: boolean;
-  /** Path (after the app base URL) of the link built from the capability; `{slug}` and `{token}` are filled in. */
-  readonly actionPath?: string;
-}
 
 /**
  * `gymName` is required by every type because every message must name the gym
@@ -115,16 +101,6 @@ export function loadTemplate(type: MessageType): string {
 
   cache.set(type.code, body);
   return body;
-}
-
-export class MissingTemplateError extends Error {
-  constructor(
-    readonly code: string,
-    readonly file: string,
-  ) {
-    super(`message type ${code} has no content at ${file}`);
-    this.name = 'MissingTemplateError';
-  }
 }
 
 /** Test-only: clears the cache so a template can be swapped mid-suite. */

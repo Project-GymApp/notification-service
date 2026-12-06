@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AppConfig } from '../config/app-config';
 import { CircuitBreaker } from './circuit-breaker';
-import { DELIVERY_PROVIDER } from './delivery-provider.port';
+import { DELIVERY_PROVIDER } from './delivery-provider.token';
 import { ResendAdapter } from './resend.adapter';
 import { UnsentProvider } from './unsent.provider';
 

@@ -1,5 +1,5 @@
 import { BrokerHarness, waitFor } from '../support/broker-harness';
-import { SEND_QUEUE } from '../../src/broker/topology';
+import { SEND_QUEUE } from '../../src/messaging/topology';
 
 /**
  * US4 - the properties the broker decision was actually made for.

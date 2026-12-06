@@ -1,4 +1,4 @@
-import { DeliveryPayload } from '../../src/consumer/payload';
+import { DeliveryPayload } from '../../src/delivery/delivery-payload';
 
 /**
  * The failure mode worth most of the effort: a logger or error handler

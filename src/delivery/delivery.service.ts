@@ -1,20 +1,9 @@
-import { DeliveryPayload } from './payload';
-import { type FailureClass } from './validate';
-import { lookup, MissingTemplateError } from '../templates/catalogue';
+import { DeliveryPayload } from './delivery-payload';
+import { lookup } from '../templates/catalogue';
+import { MissingTemplateError } from '../templates/missing-template.error';
 import { render } from '../templates/render';
-import type { DeliveryProvider } from '../provider/delivery-provider.port';
-
-export type Settlement =
-  | { readonly outcome: 'delivered'; readonly providerReference?: string }
-  | { readonly outcome: 'abandoned'; readonly failureClass: FailureClass; readonly detail: string }
-  /** Transient: the caller should schedule a retry rather than settle. */
-  | { readonly outcome: 'retry'; readonly detail: string };
-
-export interface DeliveryDeps {
-  readonly provider: DeliveryProvider;
-  readonly appBaseUrl: string;
-  readonly now?: () => Date;
-}
+import type { DeliveryDeps } from './interfaces/delivery-deps.interface';
+import type { Settlement } from './interfaces/settlement.interface';
 
 /**
  * One delivery attempt, start to finish.

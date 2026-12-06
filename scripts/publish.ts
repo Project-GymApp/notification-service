@@ -7,7 +7,7 @@
  */
 import amqplib from 'amqplib';
 import { randomUUID } from 'node:crypto';
-import { declareTopology, EXCHANGE, SEND_ROUTING_KEY } from '../src/broker/topology';
+import { declareTopology, EXCHANGE, SEND_ROUTING_KEY } from '../src/messaging/topology';
 import { CATALOGUE } from '../src/templates/catalogue';
 
 function arg(name: string, fallback?: string): string | undefined {

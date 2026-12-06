@@ -1,8 +1,6 @@
-import type {
-  DeliveryProvider,
-  SendRequest,
-  SendResult,
-} from '../../src/provider/delivery-provider.port';
+import type { DeliveryProvider } from '../../src/provider/interfaces/delivery-provider.interface';
+import type { SendRequest } from '../../src/provider/interfaces/send-request.interface';
+import type { SendResult } from '../../src/provider/interfaces/send-result.interface';
 
 /**
  * Records sends without touching the network.

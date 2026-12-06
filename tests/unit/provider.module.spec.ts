@@ -1,6 +1,7 @@
 import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
-import { DELIVERY_PROVIDER, type DeliveryProvider } from '../../src/provider/delivery-provider.port';
+import { DELIVERY_PROVIDER } from '../../src/provider/delivery-provider.token';
+import { type DeliveryProvider } from '../../src/provider/interfaces/delivery-provider.interface';
 import { ProviderModule } from '../../src/provider/provider.module';
 import { ResendAdapter } from '../../src/provider/resend.adapter';
 import { UnsentProvider } from '../../src/provider/unsent.provider';
