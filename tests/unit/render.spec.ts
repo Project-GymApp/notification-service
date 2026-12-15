@@ -63,9 +63,28 @@ describe('the plain-text part keeps every action link', () => {
   it.each([
     ['ACTIVATION', { gymName: 'Norte', gymSlug: 'norte', staffDisplayName: 'Ana', actionUrl: URL }],
     ['PASSWORD_RECOVERY', { gymName: 'Norte', gymSlug: 'norte', actionUrl: URL }],
+    ['CLIENT_ACTIVATION', { gymName: 'Norte', gymSlug: 'norte', clientDisplayName: 'Laura', actionUrl: URL }],
+    ['EMAIL_CHANGE_CONFIRMATION', { gymName: 'Norte', gymSlug: 'norte', actionUrl: URL }],
   ] as const)('%s', (type, variables) => {
     const out = render(CATALOGUE[type], variables);
     expect(out.text).toContain(URL);
     expect(out.text).not.toMatch(/<a\s/);
+  });
+});
+
+/** 013: the two client notices tell without a link; every template names the gym. */
+describe('client portal messages', () => {
+  it.each([
+    ['CLIENT_PROFILE_ADDED', { gymName: 'Norte', gymSlug: 'norte', clientDisplayName: 'Laura' }],
+    ['EMAIL_CHANGE_NOTICE', { gymName: 'Norte' }],
+  ] as const)('%s carries no link and names the gym', (type, variables) => {
+    const out = render(CATALOGUE[type], variables);
+    expect(out.html).not.toMatch(/<a\s/);
+    expect(out.html).toContain('Norte');
+    expect(out.subject).toContain('Norte');
+  });
+
+  it('confirms a new address on its own page', () => {
+    expect(CATALOGUE.EMAIL_CHANGE_CONFIRMATION.actionPath).toBe('/g/{slug}/confirm-email?c={token}');
   });
 });

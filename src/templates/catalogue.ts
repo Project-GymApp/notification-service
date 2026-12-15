@@ -50,6 +50,37 @@ export const CATALOGUE: Readonly<Record<string, MessageType>> = Object.freeze({
     subject: 'Tu contraseña en {{gymName}} ha cambiado',
     templateFile: 'password-changed.html',
   },
+  // Client portal (013). Activation and email confirmation carry a link; the
+  // other two only tell. Recovery and password-changed serve clients unchanged.
+  CLIENT_ACTIVATION: {
+    code: 'CLIENT_ACTIVATION',
+    carriesCapability: true,
+    requiredVariables: ['gymName', 'gymSlug', 'clientDisplayName'],
+    subject: 'Tu acceso a {{gymName}}',
+    templateFile: 'client-activation.html',
+  },
+  CLIENT_PROFILE_ADDED: {
+    code: 'CLIENT_PROFILE_ADDED',
+    carriesCapability: false,
+    requiredVariables: ['gymName', 'gymSlug', 'clientDisplayName'],
+    subject: 'Ya puedes entrar como cliente en {{gymName}}',
+    templateFile: 'client-profile-added.html',
+  },
+  EMAIL_CHANGE_CONFIRMATION: {
+    code: 'EMAIL_CHANGE_CONFIRMATION',
+    carriesCapability: true,
+    requiredVariables: ['gymName', 'gymSlug'],
+    subject: 'Confirma tu nuevo correo en {{gymName}}',
+    templateFile: 'email-change-confirmation.html',
+    actionPath: '/g/{slug}/confirm-email?c={token}',
+  },
+  EMAIL_CHANGE_NOTICE: {
+    code: 'EMAIL_CHANGE_NOTICE',
+    carriesCapability: false,
+    requiredVariables: ['gymName'],
+    subject: 'Se pidió cambiar tu correo en {{gymName}}',
+    templateFile: 'email-change-notice.html',
+  },
   SIGNUP_CONFIRMATION: {
     code: 'SIGNUP_CONFIRMATION',
     carriesCapability: true,
