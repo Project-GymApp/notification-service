@@ -81,6 +81,14 @@ export const CATALOGUE: Readonly<Record<string, MessageType>> = Object.freeze({
     subject: 'Se pidió cambiar tu correo en {{gymName}}',
     templateFile: 'email-change-notice.html',
   },
+  // Scheduling (014): a class the client booked was cancelled. Tells; no link.
+  SESSION_CANCELLED: {
+    code: 'SESSION_CANCELLED',
+    carriesCapability: false,
+    requiredVariables: ['gymName', 'clientDisplayName', 'activityName', 'branchName', 'localDate', 'startTime'],
+    subject: 'Se canceló tu clase de {{activityName}} en {{gymName}}',
+    templateFile: 'session-cancelled.html',
+  },
   SIGNUP_CONFIRMATION: {
     code: 'SIGNUP_CONFIRMATION',
     carriesCapability: true,

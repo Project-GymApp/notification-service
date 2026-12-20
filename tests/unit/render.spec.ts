@@ -77,6 +77,7 @@ describe('client portal messages', () => {
   it.each([
     ['CLIENT_PROFILE_ADDED', { gymName: 'Norte', gymSlug: 'norte', clientDisplayName: 'Laura' }],
     ['EMAIL_CHANGE_NOTICE', { gymName: 'Norte' }],
+    ['SESSION_CANCELLED', { gymName: 'Norte', clientDisplayName: 'Laura', activityName: 'Yoga', branchName: 'Sede Sur', localDate: '2027-01-15', startTime: '06:00' }],
   ] as const)('%s carries no link and names the gym', (type, variables) => {
     const out = render(CATALOGUE[type], variables);
     expect(out.html).not.toMatch(/<a\s/);
@@ -87,4 +88,11 @@ describe('client portal messages', () => {
   it('confirms a new address on its own page', () => {
     expect(CATALOGUE.EMAIL_CHANGE_CONFIRMATION.actionPath).toBe('/g/{slug}/confirm-email?c={token}');
   });
+});
+
+/** 014: the cancelled class, named, with its day, time and branch; nothing to click. */
+it('SESSION_CANCELLED names the class, the day, the time and the branch', () => {
+  const out = render(CATALOGUE.SESSION_CANCELLED, { gymName: 'Norte', clientDisplayName: 'Laura', activityName: 'Yoga', branchName: 'Sede Sur', localDate: '2027-01-15', startTime: '06:00' });
+  for (const part of ['Laura', 'Yoga', '2027-01-15', '06:00', 'Sede Sur']) expect(out.html).toContain(part);
+  expect(out.subject).toBe('Se canceló tu clase de Yoga en Norte');
 });
