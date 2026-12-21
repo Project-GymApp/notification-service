@@ -21,7 +21,7 @@ import { MessageConsumer } from './delivery.consumer';
     {
       provide: DeliveryService,
       useFactory: (provider: DeliveryProvider, c: ConfigService<AppConfig, true>) =>
-        new DeliveryService({ provider, appBaseUrl: c.get('APP_BASE_URL', { infer: true }) }),
+        new DeliveryService({ provider, appBaseUrl: c.get('APP_BASE_URL', { infer: true }), consoleBaseUrl: c.get('CONSOLE_BASE_URL', { infer: true }) }),
       inject: [DELIVERY_PROVIDER, ConfigService],
     },
     MessageConsumer,

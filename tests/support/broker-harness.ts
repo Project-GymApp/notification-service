@@ -57,6 +57,7 @@ export class BrokerHarness {
       BROKER_URL: this.url,
       SENDING_DOMAIN: 'virtue.test',
       APP_BASE_URL: 'https://virtue.test',
+      CONSOLE_BASE_URL: 'https://consola.virtue.test',
       RETRY_MAX_ATTEMPTS: '3',
       RETRY_DELAYS_MS: '500,500',
       BREAKER_FAILURE_THRESHOLD: '3',

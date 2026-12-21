@@ -15,8 +15,8 @@ import { MissingTemplateError } from './missing-template.error';
  */
 
 /**
- * `gymName` is required by every type because every message must name the gym
- * it concerns. It arrives in the message and is never fetched from
+ * `gymName` is required by every type but the operators', because every message
+ * to a gym's people must name the gym it concerns. It arrives in the message and is never fetched from
  * another service or retained.
  *
  * `gymSlug` is required by the capability-bearing types because the link must
@@ -105,6 +105,36 @@ export const CATALOGUE: Readonly<Record<string, MessageType>> = Object.freeze({
     subject: 'No pudimos crear {{gymName}} en Virtue',
     templateFile: 'signup-failed.html',
     tenantless: true,
+  },
+  // Virtue's own operators (015): no gym, and links to the console.
+  OPERATOR_INVITATION: {
+    code: 'OPERATOR_INVITATION',
+    carriesCapability: true,
+    requiredVariables: ['operatorName'],
+    subject: 'Configura tu acceso a la consola de Virtue',
+    templateFile: 'operator-invitation.html',
+    tenantless: true,
+    console: true,
+    actionPath: '/acceso?c={token}',
+  },
+  OPERATOR_RECOVERY: {
+    code: 'OPERATOR_RECOVERY',
+    carriesCapability: true,
+    requiredVariables: ['operatorName'],
+    subject: 'Restablece tu contraseña de la consola de Virtue',
+    templateFile: 'operator-recovery.html',
+    tenantless: true,
+    console: true,
+    actionPath: '/recuperar/nueva?c={token}',
+  },
+  OPERATOR_PASSWORD_CHANGED: {
+    code: 'OPERATOR_PASSWORD_CHANGED',
+    carriesCapability: false,
+    requiredVariables: ['operatorName'],
+    subject: 'Tu contraseña de la consola de Virtue ha cambiado',
+    templateFile: 'operator-password-changed.html',
+    tenantless: true,
+    console: true,
   },
 });
 

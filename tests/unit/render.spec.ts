@@ -96,3 +96,22 @@ it('SESSION_CANCELLED names the class, the day, the time and the branch', () => 
   for (const part of ['Laura', 'Yoga', '2027-01-15', '06:00', 'Sede Sur']) expect(out.html).toContain(part);
   expect(out.subject).toBe('Se canceló tu clase de Yoga en Norte');
 });
+
+/** 015: the operators' messages name the person and Virtue, no gym; only the notice has nothing to click. */
+describe('messages to the operators of Virtue', () => {
+  const URL = 'https://consola.virtue.app/acceso?c=abc';
+
+  it.each(['OPERATOR_INVITATION', 'OPERATOR_RECOVERY'] as const)('%s keeps its link in the plain text and says it is used once', (type) => {
+    const out = render(CATALOGUE[type], { operatorName: 'Julián', actionUrl: URL, expiresAt: '2027-01-15' });
+    expect(out.text).toContain(URL);
+    expect(out.text).toContain('Julián');
+    expect(out.text).toContain('una vez');
+    expect(out.html).not.toContain('{{');
+  });
+
+  it('OPERATOR_PASSWORD_CHANGED carries no link', () => {
+    const out = render(CATALOGUE.OPERATOR_PASSWORD_CHANGED, { operatorName: 'Julián' });
+    expect(out.html).not.toMatch(/<a\s|\{\{/);
+    expect(out.text).toContain('Julián');
+  });
+});

@@ -33,6 +33,12 @@ describe('FR-016 / FR-017 message validation', () => {
     expect(JSON.stringify(r)).not.toMatch(/tenantId"\s*:\s*"[0-9a-f-]{36}"/);
   });
 
+  it('takes an operator\'s message without a tenant, needing their name', () => {
+    const operator = (variables: Record<string, string>) => ({ ...withPayload({ type: 'OPERATOR_INVITATION', variables }), tenantId: null });
+    expect(validate(operator({ operatorName: 'Julián' })).outcome).toBe('ok');
+    expect(validate(operator({}))).toMatchObject({ outcome: 'abandon', tenantId: null });
+  });
+
   it('abandons an unknown message type', () => {
     const r = validate(withPayload({ type: 'NOT_A_TYPE' }));
     expect(r).toMatchObject({ outcome: 'abandon' });

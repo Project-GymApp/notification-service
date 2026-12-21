@@ -54,7 +54,8 @@ export class DeliveryService {
     }
 
     const result = await this.deps.provider.send({
-      fromName: payload.variables.gymName,
+      // A message to one of Virtue's operators names no gym (015).
+      fromName: payload.variables.gymName ?? 'Virtue',
       to: payload.to,
       subject: rendered.subject,
       html: rendered.html,
@@ -96,8 +97,10 @@ export class DeliveryService {
       const token = encodeURIComponent(payload.capability);
       // The gym's short code is in the link, so following it lands on that gym's
       // page and the recipient never types a code.
-      const path = lookup(payload.messageType)?.actionPath ?? '/g/{slug}/set-password?c={token}';
-      vars.actionUrl = this.deps.appBaseUrl.replace(/\/+$/, '') + path.replace('{slug}', slug).replace('{token}', token);
+      const type = lookup(payload.messageType);
+      const base = type?.console ? this.deps.consoleBaseUrl : this.deps.appBaseUrl;
+      const path = type?.actionPath ?? '/g/{slug}/set-password?c={token}';
+      vars.actionUrl = base.replace(/\/+$/, '') + path.replace('{slug}', slug).replace('{token}', token);
     }
     if (payload.capabilityExpiresAt) {
       vars.expiresAt = payload.capabilityExpiresAt.toISOString();

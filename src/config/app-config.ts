@@ -47,6 +47,8 @@ export class AppConfig {
   // Links in messages are built from this plus the gym's short code, so a
   // recipient never types the code.
   @IsUrl() APP_BASE_URL!: string;
+  // The console of Virtue's operators, on an origin of its own (015).
+  @IsUrl() CONSOLE_BASE_URL!: string;
 
   @Int(1) RETRY_MAX_ATTEMPTS = 4;
   @CsvOfInts() RETRY_DELAYS_MS: number[] = [60_000, 300_000, 900_000];

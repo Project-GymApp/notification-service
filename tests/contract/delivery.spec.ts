@@ -124,7 +124,7 @@ describe('contract C20: the delivery request', () => {
     expect(result.outcome).toBe('ok');
     if (result.outcome !== 'ok') return;
 
-    await new DeliveryService({ provider, appBaseUrl: 'https://virtue.test' }).attempt(result.payload);
+    await new DeliveryService({ provider, appBaseUrl: 'https://virtue.test', consoleBaseUrl: 'https://consola.virtue.test' }).attempt(result.payload);
     const html = provider.lastSent!.html;
     expect(html).not.toContain('<script>');
     expect(html).not.toMatch(/<a[^>]*evil\.test/);
@@ -172,7 +172,7 @@ describe('contract C20: the pre-tenant class (010 R-610)', () => {
 
   it('the confirmation link carries the short code and the token; the failure message carries no link', async () => {
     const provider = new StubProvider();
-    const service = new DeliveryService({ provider, appBaseUrl: 'https://virtue.test' });
+    const service = new DeliveryService({ provider, appBaseUrl: 'https://virtue.test', consoleBaseUrl: 'https://consola.virtue.test' });
     for (const payload of [CONFIRMATION, FAILED]) {
       const r = validate(preTenant(payload));
       if (r.outcome !== 'ok') throw new Error('invalid');
@@ -183,5 +183,34 @@ describe('contract C20: the pre-tenant class (010 R-610)', () => {
     expect(confirmation.subject).toContain('Gimnasio Norte');
     expect(failed.html).toContain('SLUG_TAKEN');
     expect(failed.html).not.toContain('href=');
+  });
+});
+
+describe('contract C20: messages to the operators of Virtue (015)', () => {
+  const base = { to: 'julian@virtue.test', variables: { operatorName: 'Julián' } };
+  const link = { capability: 'operator-link-value', capabilityExpiresAt: inThirtyMinutes() };
+
+  it('links lead to the console, never the gyms\' application, and Virtue signs them', async () => {
+    const provider = new StubProvider();
+    const service = new DeliveryService({ provider, appBaseUrl: 'https://virtue.test', consoleBaseUrl: 'https://consola.virtue.test/' });
+    for (const payload of [
+      { ...base, ...link, type: 'OPERATOR_INVITATION' },
+      { ...base, ...link, type: 'OPERATOR_RECOVERY' },
+      { ...base, type: 'OPERATOR_PASSWORD_CHANGED' },
+    ]) {
+      const r = validate(envelope(payload, { tenantId: null }));
+      if (r.outcome !== 'ok') throw new Error('invalid');
+      expect(r.payload.tenantId).toBeNull();
+      expect((await service.attempt(r.payload)).outcome).toBe('delivered');
+    }
+    const [invitation, recovery, changed] = provider.sent;
+    expect(invitation.html).toContain('href="https://consola.virtue.test/acceso?c=operator-link-value"');
+    expect(recovery.html).toContain('href="https://consola.virtue.test/recuperar/nueva?c=operator-link-value"');
+    expect(changed.html).not.toContain('href=');
+    expect(new Set(provider.sent.map((m) => m.fromName))).toEqual(new Set(['Virtue']));
+  });
+
+  it.each(['OPERATOR_INVITATION', 'OPERATOR_RECOVERY'])('abandons %s without its link', (type) => {
+    expect(validate(envelope({ ...base, type }, { tenantId: null })).outcome).toBe('abandon');
   });
 });

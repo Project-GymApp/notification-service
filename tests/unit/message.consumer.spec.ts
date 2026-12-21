@@ -54,7 +54,7 @@ function setup(refusals: number, brokerPublish = jest.fn().mockResolvedValue(tru
   const transport = new FlakyTransport(refusals);
   const consumer = new MessageConsumer(
     broker,
-    new DeliveryService({ provider, appBaseUrl: 'https://virtue.test' }),
+    new DeliveryService({ provider, appBaseUrl: 'https://virtue.test', consoleBaseUrl: 'https://consola.virtue.test' }),
     new NoticePublisher(transport),
     new CircuitBreaker(5, 60_000),
     new Metrics(),

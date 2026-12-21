@@ -16,7 +16,7 @@ const payload = (over: Partial<ConstructorParameters<typeof DeliveryPayload>[0]>
 
 describe('DeliveryService', () => {
   let provider: StubProvider;
-  const service = () => new DeliveryService({ provider, appBaseUrl: 'https://virtue.app' });
+  const service = () => new DeliveryService({ provider, appBaseUrl: 'https://virtue.app', consoleBaseUrl: 'https://consola.virtue.app' });
 
   beforeEach(() => { provider = new StubProvider(); });
 

@@ -32,7 +32,7 @@ live('smoke: the real provider', () => {
   // Here, not in the describe body: a skipped suite still runs that, and the SDK refuses a blank key.
   beforeAll(() => {
     const adapter = new ResendAdapter(KEY!, process.env.SENDING_DOMAIN ?? 'resend.dev', process.env.SENDING_LOCAL_PART ?? 'onboarding');
-    service = new DeliveryService({ provider: adapter, appBaseUrl: 'https://virtue.test' });
+    service = new DeliveryService({ provider: adapter, appBaseUrl: 'https://virtue.test', consoleBaseUrl: 'https://consola.virtue.test' });
   });
 
   const payload = (to: string) =>

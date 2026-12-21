@@ -42,7 +42,7 @@ describe('FR-034 nothing sensitive outlives a delivery', () => {
   });
 
   const service = () =>
-    new DeliveryService({ provider, appBaseUrl: 'https://virtue.app' });
+    new DeliveryService({ provider, appBaseUrl: 'https://virtue.app', consoleBaseUrl: 'https://consola.virtue.app' });
 
   beforeEach(() => {
     detector = new LeakDetector();
