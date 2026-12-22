@@ -44,18 +44,24 @@ the notice again under the same `eventId`, derived from the request's.
 
 ## Message types
 
-Three. Content lives in `src/templates/*.html`, versioned in git and reviewed
-in a pull request before it reaches anyone.
+Content lives in `src/templates/*.html`, versioned in git and reviewed
+in a pull request before it reaches anyone. `src/templates/catalogue.ts` lists every
+type; these show the kinds there are.
 
 | Type | Carries a capability | Required variables |
 |---|---|---|
 | `ACTIVATION` | yes | `gymName`, `gymSlug`, `staffDisplayName` |
 | `PASSWORD_RECOVERY` | yes | `gymName`, `gymSlug` |
 | `PASSWORD_CHANGED` | no | `gymName`, `changedAt` |
+| `OPERATOR_INVITATION`, `OPERATOR_RECOVERY` | yes | `operatorName` |
+| `OPERATOR_PASSWORD_CHANGED` | no | `operatorName` |
 
 `gymSlug` is required by the capability-bearing types because the link must
 carry the gym's short code — following it lands on that gym's sign-in page and
 the recipient never types a code.
+
+The operators' messages (015) name no gym and link to Virtue's console
+(`CONSOLE_BASE_URL`); every other link goes to `APP_BASE_URL`.
 
 `actionUrl` and `expiresAt` are **derived by this service**, never supplied. A
 publisher able to set the link target could point every Virtue email anywhere.
