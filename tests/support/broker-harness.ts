@@ -68,11 +68,13 @@ export class BrokerHarness {
     this.app = undefined;
   }
 
+  private async connection(): Promise<ChannelModel> {
+    this.conn ??= await amqplib.connect(this.url);
+    return this.conn;
+  }
+
   private async admin(): Promise<Channel> {
-    if (!this.channel) {
-      this.conn = await amqplib.connect(this.url);
-      this.channel = await this.conn.createChannel();
-    }
+    this.channel ??= await (await this.connection()).createChannel();
     return this.channel;
   }
 
@@ -125,12 +127,10 @@ export class BrokerHarness {
   }
 
   async purge(): Promise<void> {
-    if (!this.conn) {
-      this.conn = await amqplib.connect(this.url);
-    }
+    const conn = await this.connection();
     const queues = [SEND_QUEUE, ...[500, 60000, 300000, 900000].map((d) => `notification.retry.${d}`)];
     for (const q of queues) {
-      const ch = await this.conn.createChannel();
+      const ch = await conn.createChannel();
       ch.on('error', () => undefined);
       try {
         await ch.purgeQueue(q);
@@ -152,8 +152,7 @@ export class BrokerHarness {
   }
 
   async queueDepth(queue: string = SEND_QUEUE): Promise<number> {
-    if (!this.conn) this.conn = await amqplib.connect(this.url);
-    const ch = await this.conn.createChannel();
+    const ch = await (await this.connection()).createChannel();
     ch.on('error', () => undefined);
     try {
       const { messageCount } = await ch.checkQueue(queue);
