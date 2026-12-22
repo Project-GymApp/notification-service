@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="es">
+  <body>
+    <p>Hola,</p>
+
+    <p>
+      Alguien se registró en <strong>{{gymName}}</strong> con este correo, y el
+      gimnasio ya tiene una ficha tuya. No se creó otra ni se cambió nada en ella.
+      Si fuiste tú, continúa desde aquí:
+    </p>
+
+    <p><a href="{{actionUrl}}">Continuar en {{gymName}}</a></p>
+
+    <p>
+      Este enlace caduca el {{expiresAt}} y solo puede usarse una vez.
+      Si no fuiste tú, no tienes que hacer nada.
+    </p>
+
+    <p>— {{gymName}}, a través de Virtue</p>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="es">
+  <body>
+    <p>Hola {{firstName}},</p>
+
+    <p>
+      Alguien se registró en <strong>{{gymName}}</strong> con este correo. Si
+      fuiste tú, confírmalo y elige tu contraseña:
+    </p>
+
+    <p><a href="{{actionUrl}}">Confirmar mi registro</a></p>
+
+    <p>
+      Este enlace caduca el {{expiresAt}} y solo puede usarse una vez.
+      Si no fuiste tú, no tienes que hacer nada: sin confirmar, los datos se borran.
+    </p>
+
+    <p>— {{gymName}}, a través de Virtue</p>
+  </body>
+</html>

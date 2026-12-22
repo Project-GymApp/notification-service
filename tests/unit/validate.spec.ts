@@ -38,6 +38,15 @@ describe('FR-016 / FR-017 message validation', () => {
     expect(validate(operator({}))).toMatchObject({ outcome: 'abandon', tenantId: null });
   });
 
+  it('017: takes the three messages of a registration, each with what it needs', () => {
+    const gym = { gymName: 'Norte', gymSlug: 'norte' };
+    expect(validate(withPayload({ type: 'REGISTRATION_CONFIRMATION', variables: { ...gym, firstName: 'Laura' } })).outcome).toBe('ok');
+    expect(validate(withPayload({ type: 'REGISTRATION_CONFIRMATION', variables: gym })).outcome).toBe('abandon');
+    expect(validate(withPayload({ type: 'REGISTRATION_ALREADY_CLIENT', variables: gym })).outcome).toBe('ok');
+    expect(validate(withPayload({ type: 'REGISTRATION_CONTACT_GYM', variables: gym })).outcome).toBe('abandon');
+    expect(validate(withPayload({ type: 'REGISTRATION_CONTACT_GYM', variables: gym, capability: undefined, capabilityExpiresAt: undefined })).outcome).toBe('ok');
+  });
+
   it('abandons an unknown message type', () => {
     const r = validate(withPayload({ type: 'NOT_A_TYPE' }));
     expect(r).toMatchObject({ outcome: 'abandon' });

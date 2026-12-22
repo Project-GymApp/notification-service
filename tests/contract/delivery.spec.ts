@@ -25,6 +25,25 @@ const VALID: Record<string, Record<string, unknown>> = {
     to: 'ana@gimnasio.test',
     variables: { gymName: 'Gimnasio Norte', changedAt: '2026-10-19T18:02:11Z' },
   },
+  REGISTRATION_CONFIRMATION: {
+    type: 'REGISTRATION_CONFIRMATION',
+    to: 'laura@correo.test',
+    variables: { gymName: 'Gimnasio Norte', gymSlug: 'gimnasio-norte', firstName: 'Laura' },
+    capability: 'registration-link-value',
+    capabilityExpiresAt: inThirtyMinutes(),
+  },
+  REGISTRATION_ALREADY_CLIENT: {
+    type: 'REGISTRATION_ALREADY_CLIENT',
+    to: 'laura@correo.test',
+    variables: { gymName: 'Gimnasio Norte', gymSlug: 'gimnasio-norte' },
+    capability: 'registration-link-value',
+    capabilityExpiresAt: inThirtyMinutes(),
+  },
+  REGISTRATION_CONTACT_GYM: {
+    type: 'REGISTRATION_CONTACT_GYM',
+    to: 'laura@correo.test',
+    variables: { gymName: 'Gimnasio Norte' },
+  },
 };
 
 function envelope(payload: Record<string, unknown>, over: Record<string, unknown> = {}) {

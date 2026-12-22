@@ -47,6 +47,8 @@ describe('the plain-text part keeps every action link', () => {
     ['PASSWORD_RECOVERY', { gymName: 'Norte', gymSlug: 'norte', actionUrl: URL }],
     ['CLIENT_ACTIVATION', { gymName: 'Norte', gymSlug: 'norte', clientDisplayName: 'Laura', actionUrl: URL }],
     ['EMAIL_CHANGE_CONFIRMATION', { gymName: 'Norte', gymSlug: 'norte', actionUrl: URL }],
+    ['REGISTRATION_CONFIRMATION', { gymName: 'Norte', gymSlug: 'norte', firstName: 'Laura', actionUrl: URL }],
+    ['REGISTRATION_ALREADY_CLIENT', { gymName: 'Norte', gymSlug: 'norte', actionUrl: URL }],
   ] as const)('%s', (type, variables) => {
     const out = render(CATALOGUE[type], variables);
     expect(out.text).toContain(URL);
@@ -58,6 +60,7 @@ describe('client portal messages', () => {
   it.each([
     ['CLIENT_PROFILE_ADDED', { gymName: 'Norte', gymSlug: 'norte', clientDisplayName: 'Laura' }],
     ['EMAIL_CHANGE_NOTICE', { gymName: 'Norte' }],
+    ['REGISTRATION_CONTACT_GYM', { gymName: 'Norte' }],
     ['SESSION_CANCELLED', { gymName: 'Norte', clientDisplayName: 'Laura', activityName: 'Yoga', branchName: 'Sede Sur', localDate: '2027-01-15', startTime: '06:00' }],
   ] as const)('%s carries no link and names the gym', (type, variables) => {
     const out = render(CATALOGUE[type], variables);
@@ -68,6 +71,28 @@ describe('client portal messages', () => {
 
   it('confirms a new address on its own page', () => {
     expect(CATALOGUE.EMAIL_CHANGE_CONFIRMATION.actionPath).toBe('/g/{slug}/confirm-email?c={token}');
+  });
+});
+
+describe('017: registering online', () => {
+  const vars = { gymName: 'Norte', gymSlug: 'norte', firstName: 'Laura', actionUrl: 'https://virtue.app/x', expiresAt: '2027-01-15' };
+
+  it.each(['REGISTRATION_CONFIRMATION', 'REGISTRATION_ALREADY_CLIENT'] as const)('%s opens its own page, with the secret after the #', (type) => {
+    expect(CATALOGUE[type].actionPath).toBe('/g/{slug}/confirm-registration#c={token}');
+  });
+
+  it.each(['REGISTRATION_CONFIRMATION', 'REGISTRATION_ALREADY_CLIENT', 'REGISTRATION_CONTACT_GYM'] as const)('%s tells whoever did not ask that there is nothing to do', (type) => {
+    const out = render(CATALOGUE[type], vars);
+    expect(out.html).toContain('no fuiste tú, no tienes que hacer nada');
+    expect(out.html).not.toContain('{{');
+  });
+
+  it('greets by name only an address that nobody has yet', () => {
+    expect(render(CATALOGUE.REGISTRATION_CONFIRMATION, vars).html).toContain('Laura');
+    for (const type of ['REGISTRATION_ALREADY_CLIENT', 'REGISTRATION_CONTACT_GYM'] as const) {
+      expect(CATALOGUE[type].requiredVariables).not.toContain('firstName');
+      expect(render(CATALOGUE[type], vars).html).not.toContain('Laura');
+    }
   });
 });
 
