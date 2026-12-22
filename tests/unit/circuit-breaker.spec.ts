@@ -18,8 +18,6 @@ describe('FR-028a circuit breaker', () => {
   });
 
   it('does NOT count a rejected address', () => {
-    // A rejected address is the provider working correctly. Counting it would
-    // open the breaker over a typo in somebody's email.
     const b = breaker();
     b.recordSuccess();
     expect(b.state).toBe('closed');

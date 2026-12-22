@@ -34,7 +34,7 @@ describe('DeliveryService', () => {
   it('passes a stable idempotency key so redelivery is one email (FR-028)', async () => {
     const p = payload();
     await service().attempt(p);
-    await service().attempt(p); // the broker redelivering after a crash
+    await service().attempt(p);
     expect(provider.callCount).toBe(2);
     expect(provider.distinctIdempotencyKeys).toEqual(['evt-stable-1']);
   });
@@ -73,8 +73,6 @@ describe('DeliveryService', () => {
   });
 
   it('never lets the publisher choose the link target', async () => {
-    // A publisher able to set actionUrl could point every Virtue email
-    // anywhere. It is derived, so a supplied value must be ignored.
     await service().attempt(
       payload({
         variables: {

@@ -1,4 +1,3 @@
-/** A registered message type whose template file is missing or empty. */
 export class MissingTemplateError extends Error {
   constructor(
     readonly code: string,

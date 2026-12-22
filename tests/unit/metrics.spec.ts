@@ -1,10 +1,5 @@
 import { Metrics } from '../../src/observability/metrics';
 
-/**
- * FR-052, SC-015: a sustained failure rate is a distinct condition, raised
- * within one window of beginning and cleared once the window holds only
- * recovery - not something an operator infers from counters.
- */
 describe('sustained-failure condition', () => {
   let clock = 0;
   const metrics = () => new Metrics({ thresholdPercent: 50, windowMs: 60_000, minAttempts: 4 }, () => clock);
@@ -26,9 +21,9 @@ describe('sustained-failure condition', () => {
     m.delivered('ACTIVATION');
     m.delivered('ACTIVATION');
     m.attemptFailed();
-    expect(m.isFailing()).toBe(false); // 3 attempts: below the minimum
+    expect(m.isFailing()).toBe(false);
     m.attemptFailed();
-    expect(m.isFailing()).toBe(true); // 2 of 4 failed: 50%
+    expect(m.isFailing()).toBe(true);
     expect(await gauge(m)).toBe('1');
   });
 
@@ -36,7 +31,7 @@ describe('sustained-failure condition', () => {
     const m = metrics();
     for (let i = 0; i < 7; i++) m.delivered('PASSWORD_RECOVERY');
     for (let i = 0; i < 3; i++) m.attemptFailed();
-    expect(m.isFailing()).toBe(false); // 30%
+    expect(m.isFailing()).toBe(false);
   });
 
   it('clears once failures have aged out of the window', () => {

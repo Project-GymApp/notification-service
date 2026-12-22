@@ -3,31 +3,6 @@ import { join } from 'node:path';
 import type { MessageType } from './interfaces/message-type.interface';
 import { MissingTemplateError } from './missing-template.error';
 
-/**
- * The message catalogue - files, not rows.
- *
- * Content is versioned in git, reviewed in a pull request before it reaches
- * anyone, and reverted by reverting a commit. Changing an email ships this
- * service and no other.
- *
- * This is also the last thing that would have needed a datastore. Keeping it
- * here is what lets the service stay stateless.
- */
-
-/**
- * `gymName` is required by every type but the operators', because every message
- * to a gym's people must name the gym it concerns. It arrives in the message and is never fetched from
- * another service or retained.
- *
- * `gymSlug` is required by the capability-bearing types because the link must
- * carry the gym's short code, so following it establishes which gym the
- * recipient is acting on without them knowing or typing it. That is
- * what makes the short code something staff never have to remember.
- *
- * `actionUrl` and `expiresAt` are NOT listed: they are derived by the consumer
- * from the capability and its deadline, not supplied by the publisher. A
- * publisher that could set the link target could point it anywhere.
- */
 export const CATALOGUE: Readonly<Record<string, MessageType>> = Object.freeze({
   ACTIVATION: {
     code: 'ACTIVATION',
@@ -50,8 +25,6 @@ export const CATALOGUE: Readonly<Record<string, MessageType>> = Object.freeze({
     subject: 'Tu contraseña en {{gymName}} ha cambiado',
     templateFile: 'password-changed.html',
   },
-  // Client portal (013). Activation and email confirmation carry a link; the
-  // other two only tell. Recovery and password-changed serve clients unchanged.
   CLIENT_ACTIVATION: {
     code: 'CLIENT_ACTIVATION',
     carriesCapability: true,
@@ -81,7 +54,6 @@ export const CATALOGUE: Readonly<Record<string, MessageType>> = Object.freeze({
     subject: 'Se pidió cambiar tu correo en {{gymName}}',
     templateFile: 'email-change-notice.html',
   },
-  // Scheduling (014): a class the client booked was cancelled. Tells; no link.
   SESSION_CANCELLED: {
     code: 'SESSION_CANCELLED',
     carriesCapability: false,
@@ -106,7 +78,6 @@ export const CATALOGUE: Readonly<Record<string, MessageType>> = Object.freeze({
     templateFile: 'signup-failed.html',
     tenantless: true,
   },
-  // Virtue's own operators (015): no gym, and links to the console.
   OPERATOR_INVITATION: {
     code: 'OPERATOR_INVITATION',
     carriesCapability: true,
@@ -145,14 +116,6 @@ export function lookup(code: string): MessageType | undefined {
 const TEMPLATE_DIR = __dirname;
 const cache = new Map<string, string>();
 
-/**
- * Loads a template body from disk.
- *
- * A registered type whose file is missing causes its messages to be abandoned
- * rather than delivered empty. A foreign key cannot express that -
- * the file may legitimately be absent mid-deployment - so it is a check with a
- * test behind it.
- */
 export function loadTemplate(type: MessageType): string {
   const cached = cache.get(type.code);
   if (cached !== undefined) return cached;

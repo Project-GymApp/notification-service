@@ -1,6 +1,5 @@
 import { ValidateBy, type ValidationOptions } from 'class-validator';
 
-/** A plain object whose every value is a string. */
 export const IsStringRecord = (options?: ValidationOptions) =>
   ValidateBy(
     {

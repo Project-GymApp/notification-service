@@ -1,14 +1,3 @@
-/**
- * Broker topology.
- *
- * Backoff is implemented in broker configuration rather than code: a retry
- * queue with a message TTL and no consumer, dead-lettering back to the main
- * queue when the TTL elapses. No scheduler, no timer, no stored state.
- *
- * Note what is deliberately absent: a long-retention dead-letter queue. An
- * expired reset email has no diagnostic value, and retaining one is the single
- * thing this design forbids.
- */
 import type { Channel } from 'amqplib';
 
 export const EXCHANGE = 'notification';
@@ -29,8 +18,6 @@ export async function declareTopology(channel: Channel, retryDelaysMs: number[])
 
   for (const delayMs of retryDelaysMs) {
     const name = retryQueueName(delayMs);
-    // No consumer. A message waits here for its TTL, then dead-letters back to
-    // the main exchange - which is the backoff.
     await channel.assertQueue(name, {
       durable: true,
       messageTtl: delayMs,
@@ -41,7 +28,6 @@ export async function declareTopology(channel: Channel, retryDelaysMs: number[])
   }
 }
 
-/** Jitter stops a recovering provider being struck by the whole backlog at once. */
 export function withJitter(delayMs: number, random: () => number = Math.random): number {
   const spread = Math.floor(delayMs * 0.2);
   return delayMs - spread + Math.floor(random() * spread * 2);

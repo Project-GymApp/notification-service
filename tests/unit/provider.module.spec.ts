@@ -6,7 +6,6 @@ import { ProviderModule } from '../../src/provider/provider.module';
 import { ResendAdapter } from '../../src/provider/resend.adapter';
 import { UnsentProvider } from '../../src/provider/unsent.provider';
 
-/** A blank key must start the service with nothing sent, not crash it; a key selects the real adapter. */
 async function providerWith(key: string): Promise<DeliveryProvider> {
   const config = { PROVIDER_API_KEY: key, SENDING_DOMAIN: 'virtue.test', SENDING_LOCAL_PART: 'no-reply', BREAKER_FAILURE_THRESHOLD: 5, BREAKER_RESET_MS: 60_000 };
   const module = await Test.createTestingModule({

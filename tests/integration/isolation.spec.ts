@@ -2,13 +2,6 @@ import { resolve } from 'node:path';
 import { BrokerHarness, waitFor } from '../support/broker-harness';
 import { LeakDetector } from '../support/leak-detector';
 
-/**
- * US6 - two gyms' messages never cross, in a service that stores nothing.
- *
- * Isolation here is not row-level security: there are no rows. It is that one
- * message's facts never reach another message, nothing tenant-attributable is
- * left behind once a delivery settles, and no metric mixes tenants.
- */
 const NORTE = { tenantId: '3af7e5c2-0000-4000-8000-00000000000a', gymName: 'Gimnasio Norte', gymSlug: 'gimnasio-norte' };
 const SUR = { tenantId: '3af7e5c2-0000-4000-8000-00000000000b', gymName: 'Box Sur Crossfit', gymSlug: 'box-sur' };
 const GYMS = [NORTE, SUR];
@@ -37,7 +30,6 @@ describe('US6 two gyms never cross', () => {
     await h.stopApp();
   });
 
-  /** Interleaves both gyms' recovery requests so they are in flight together. */
   async function publishInterleaved() {
     const published = [];
     for (let i = 0; i < PER_GYM; i++) {
@@ -74,15 +66,10 @@ describe('US6 two gyms never cross', () => {
     await publishInterleaved();
     await notices.waitFor(GYMS.length * PER_GYM);
 
-    // The broker holds nothing for either gym: every message was acknowledged.
     await waitFor(async () => (await h.totalQueued()) === 0, 10_000, 'the queues to drain');
 
-    // Nothing reached the disk - there is no datastore to reach (FR-029). This
-    // watches only this run's addresses and capabilities: gym names also
-    // appear as sample values in scripts/, which is not a leak.
     detector.assertNothingOnDisk(resolve(__dirname, '..', '..'), 'two gyms settled');
 
-    // Metrics are aggregate: no address, capability, gym name or tenant.
     const scraped = await h.app!.metrics.scrape();
     detector.watch(...GYMS.flatMap((g) => [g.tenantId, g.gymName]));
     detector.record(scraped);
@@ -109,10 +96,8 @@ describe('US6 two gyms never cross', () => {
     await notices.waitFor(2);
     await waitFor(async () => /^notification_quarantined_total 1$/m.test(await h.app!.metrics.scrape()), 10_000, 'the quarantine');
 
-    // Two emails, one per gym; the orphan was never handed to the provider.
     expect(h.provider.sent.map((e) => e.tenantId).sort()).toEqual([NORTE.tenantId, SUR.tenantId]);
     expect(h.provider.sent.some((e) => e.to === orphan.to)).toBe(false);
-    // Every notice belongs to one of the two gyms - none was attributed to a default.
     await new Promise((r) => setTimeout(r, 500));
     expect(notices.all.map((n) => n.tenantId).sort()).toEqual([NORTE.tenantId, SUR.tenantId]);
   });

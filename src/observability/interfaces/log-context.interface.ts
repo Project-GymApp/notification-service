@@ -1,4 +1,3 @@
-/** The only fields a log line may carry. */
 export interface LogContext {
   readonly tenantId?: string;
   readonly correlationId?: string;

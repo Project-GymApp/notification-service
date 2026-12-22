@@ -29,7 +29,6 @@ describe('FR-016 / FR-017 message validation', () => {
     const { tenantId: _omitted, ...noTenant } = base;
     const r = validate(noTenant);
     expect(r.outcome).toBe('quarantine');
-    // Critically: no tenantId is invented anywhere in the result.
     expect(JSON.stringify(r)).not.toMatch(/tenantId"\s*:\s*"[0-9a-f-]{36}"/);
   });
 

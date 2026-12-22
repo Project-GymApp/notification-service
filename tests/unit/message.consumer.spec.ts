@@ -12,12 +12,6 @@ import { Metrics } from '../../src/observability/metrics';
 import { CircuitBreaker } from '../../src/provider/circuit-breaker';
 import { StubProvider } from '../support/stub-provider';
 
-/**
- * FR-047 without a datastore: a consumed message is acknowledged only once the
- * broker has confirmed its notice. Until then the message is the durable
- * record - requeued, redelivered, one email by the idempotency key, and the
- * notice published on the pass that succeeds.
- */
 class FlakyTransport implements NoticeTransport {
   readonly confirmed: NoticeEnvelope[] = [];
   constructor(private refusals: number) {}
@@ -81,10 +75,9 @@ describe('acknowledge only after the notice is confirmed (FR-047)', () => {
     expect(t.channel.nack).toHaveBeenCalledWith(expect.anything(), false, true);
     expect(t.transport.confirmed).toHaveLength(0);
 
-    await t.deliver(recovery); // the broker's redelivery
+    await t.deliver(recovery);
     expect(t.channel.ack).toHaveBeenCalledTimes(1);
     expect(t.transport.confirmed.map((n) => n.eventType)).toEqual(['notification.message.delivered']);
-    // Two provider calls under one idempotency key: the provider sends one email (FR-028).
     expect(t.provider.sent.map((s) => s.idempotencyKey)).toEqual(['01JQ8Z5R4T6Y8U0I2O4P6A8S0D', '01JQ8Z5R4T6Y8U0I2O4P6A8S0D']);
   });
 
@@ -108,8 +101,8 @@ describe('acknowledge only after the notice is confirmed (FR-047)', () => {
   it('a notice published again by a redelivery carries the same eventId, so consumers deduplicate it', async () => {
     const t = setup(0);
     await t.consumer.start();
-    await t.deliver(recovery); // confirmed, but suppose the ack was lost
-    await t.deliver(recovery); // and the broker redelivered
+    await t.deliver(recovery);
+    await t.deliver(recovery);
     const [first, second] = t.transport.confirmed;
     expect(second.eventId).toBe(first.eventId);
     expect(first.eventId).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-8[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);

@@ -11,7 +11,6 @@ export class NoticePublisher {
   async delivered(args: {
     tenantId: string;
     messageType: string;
-    /** The delivery request's eventId: a republished notice keeps its id, so consumers deduplicate it. */
     requestEventId?: string;
     traceparent?: string;
   }): Promise<void> {
@@ -48,16 +47,9 @@ export class NoticePublisher {
     });
   }
 
-  /**
-   * A notice is published at least once: a
-   * redelivered request publishes it again. Deriving its id from the request's
-   * makes the repeat carry the same eventId, which is what consumers
-   * deduplicate on. A request too malformed to carry an id gets a fresh one.
-   */
   private idFor(requestEventId: string | undefined, eventType: string): string {
     if (!requestEventId) return this.newId();
     const h = createHash('sha256').update(`${requestEventId}:${eventType}`).digest('hex');
-    // Formatted as a UUID, version 8 (custom) with the RFC 9562 variant.
     return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-${((parseInt(h[16], 16) & 0x3) | 0x8).toString(16)}${h.slice(17, 20)}-${h.slice(20, 32)}`;
   }
 }

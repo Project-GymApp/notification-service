@@ -8,16 +8,10 @@ import { UnsentProvider } from './unsent.provider';
 
 type Config = ConfigService<AppConfig, true>;
 
-/**
- * The delivery provider behind its port, and the breaker that protects this
- * service from it. Tests replace DELIVERY_PROVIDER with a stub, so
- * `pnpm test` needs no provider key.
- */
 @Module({
   providers: [
     {
       provide: DELIVERY_PROVIDER,
-      // A blank key is local development: nothing is sent (unsent.provider.ts).
       useFactory: (c: Config) => {
         const key = c.get('PROVIDER_API_KEY', { infer: true });
         return key

@@ -5,11 +5,6 @@ import { Broker } from './broker';
 
 type Config = ConfigService<AppConfig, true>;
 
-/**
- * Owns the broker connection's lifetime. Connecting never throws: the service
- * starts and reports healthy with the broker unreachable and
- * reconnects in the background.
- */
 @Module({
   providers: [
     {

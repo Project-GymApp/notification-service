@@ -1,11 +1,5 @@
 import { BrokerHarness, waitFor } from '../support/broker-harness';
 
-/**
- * US7 - an operator can see whether mail is arriving (FR-049 to FR-052).
- *
- * The requester is told nothing by design, so metrics are the only place a
- * broken delivery path shows. They must be right, and must hold no recipient.
- */
 const TENANT = '3af7e5c2-0000-4000-8000-000000000001';
 
 describe('US7 observability', () => {
@@ -39,13 +33,11 @@ describe('US7 observability', () => {
       await waitFor(() => h.provider.callCount === calls, 15_000, `provider call ${calls}`);
     };
 
-    // One at a time, so each provider verdict is matched to its own message.
     const activation = { type: 'ACTIVATION', variables: { gymName: 'Gimnasio Norte', gymSlug: 'gimnasio-norte', staffDisplayName: 'Ana' } };
     await one(activation, 1);
     await one(activation, 2);
     h.provider.willReturn({ outcome: 'rejected', detail: 'provider rejected the destination' });
-    await one({}, 3); // PASSWORD_RECOVERY, rejected
-    // Malformed: never reaches the provider.
+    await one({}, 3);
     await h.publishRaw({ eventId: 'e', eventType: 'notification.message.send', tenantId: TENANT, occurredAt: new Date().toISOString(), payload: { type: 'NOT_A_TYPE', to: 'x@example.test', variables: {} } });
 
     let scraped = '';

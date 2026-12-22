@@ -5,18 +5,6 @@ import { DeliveryService } from '../../src/delivery/delivery.service';
 import { validate } from '../../src/delivery/validate';
 import { DeliveryPayload } from '../../src/delivery/delivery-payload';
 
-/**
- * FR-034 - the test this service exists for.
- *
- * A delivery carries a capability that lets its holder set a staff member's
- * password. 001 FR-221 keeps credential material inside Auth; emailing one
- * necessarily moves it, and the only thing making that acceptable is that
- * nothing survives the attempt.
- *
- * All four settle paths are covered, not only the happy one. The failure paths
- * are the ones that go wrong in practice, because keeping a failed payload
- * "to look at" feels responsible and is exactly what FR-031 forbids.
- */
 describe('FR-034 nothing sensitive outlives a delivery', () => {
   const CAPABILITY = 'cap_7f3a9e21b4c8d05e6f1a2b3c4d5e6f70';
   const ADDRESS = 'ana.perez.testing@example.test';
@@ -55,7 +43,6 @@ describe('FR-034 nothing sensitive outlives a delivery', () => {
     detector.stopCapturing();
   });
 
-  /** The provider legitimately receives the address - it has to send the mail. */
   const recordEverythingButTheProviderCall = (settlement: unknown) => {
     detector.record(settlement);
     detector.record(provider.sent.map((s) => ({ ...s, to: '[provider]', html: '[provider]', text: '[provider]' })));
@@ -85,8 +72,6 @@ describe('FR-034 nothing sensitive outlives a delivery', () => {
       outcome: 'abandoned',
       failureClass: 'PROVIDER_REJECTED_ADDRESS',
     });
-    // The abandonment detail must not name the address it failed on - that is
-    // how provider error strings smuggle a leak past every other control.
     expect(JSON.stringify(settlement)).not.toContain(ADDRESS);
 
     recordEverythingButTheProviderCall(settlement);
@@ -107,7 +92,6 @@ describe('FR-034 nothing sensitive outlives a delivery', () => {
       outcome: 'abandoned',
       failureClass: 'CAPABILITY_EXPIRED',
     });
-    // Nothing was sent: the expiry is an absolute ceiling, not a hint (FR-026).
     expect(provider.callCount).toBe(0);
 
     recordEverythingButTheProviderCall(settlement);
@@ -116,11 +100,10 @@ describe('FR-034 nothing sensitive outlives a delivery', () => {
   });
 
   it('leaves nothing after a malformed message is refused (SC-004)', async () => {
-    const malformed = envelope({ variables: { gymName: 'Gimnasio Norte' } }); // no gymSlug
+    const malformed = envelope({ variables: { gymName: 'Gimnasio Norte' } });
     const result = validate(malformed);
 
     expect(result.outcome).toBe('abandon');
-    // The refusal names the field, never the value (FR-022).
     expect(JSON.stringify(result)).not.toContain(ADDRESS);
     expect(JSON.stringify(result)).not.toContain(CAPABILITY);
 
@@ -139,7 +122,6 @@ describe('FR-034 nothing sensitive outlives a delivery', () => {
       capability: CAPABILITY,
     });
 
-    // The three ways a payload realistically reaches a log line.
     detector.record(JSON.stringify(payload));
     detector.record(`${payload}`);
     detector.record(payload);

@@ -1,9 +1,5 @@
 const tseslint = require('typescript-eslint');
 
-/**
- * Two architectural guarantees are enforced here rather than left to review,
- * because both are the kind of thing a reasonable change breaks silently.
- */
 const FORBIDDEN_IN_SRC = [
   {
     name: 'resend',
@@ -31,8 +27,6 @@ module.exports = tseslint.config(
     rules: { 'no-restricted-imports': ['error', { paths: FORBIDDEN_IN_SRC }] },
   },
   {
-    // The single permitted exception, declared last so it wins. Everything
-    // else in src/ still cannot reach the SDK.
     files: ['src/provider/resend.adapter.ts'],
     rules: {
       'no-restricted-imports': [
@@ -43,7 +37,6 @@ module.exports = tseslint.config(
   },
   { files: ['tests/**/*.ts'], rules: { '@typescript-eslint/no-unused-vars': 'off' } },
   {
-    // CommonJS config and tooling files legitimately use require().
     files: ['*.js', 'tests/sequencer.js'],
     rules: { '@typescript-eslint/no-require-imports': 'off' },
   },

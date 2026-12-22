@@ -1,10 +1,3 @@
-/**
- * Publishes one delivery request by hand - quickstart scenario 2.
- *
- *   npx tsx scripts/publish.ts --type ACTIVATION --to ana@example.test \
- *     --var gymName="Gimnasio Norte" --var gymSlug=gimnasio-norte \
- *     --var staffDisplayName=Ana --expires-in 30m
- */
 import amqplib from 'amqplib';
 import { randomUUID } from 'node:crypto';
 import { declareTopology, EXCHANGE, SEND_ROUTING_KEY } from '../src/messaging/topology';
@@ -63,7 +56,6 @@ async function main(): Promise<void> {
 
   ch.publish(EXCHANGE, SEND_ROUTING_KEY, Buffer.from(JSON.stringify(message)), {
     persistent: true,
-    // The retention ceiling, enforced by the broker (FR-035).
     ...(carries ? { expiration: String(ttlMs) } : {}),
   });
 

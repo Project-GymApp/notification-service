@@ -4,19 +4,6 @@ import { lookup } from '../templates/catalogue';
 import { SendEnvelopeDto } from './dto/send-envelope.dto';
 import type { ValidationResult } from './interfaces/validation-result.interface';
 
-/**
- * Validation at the trust boundary.
- *
- * Two outcomes are distinguished because they are handled differently:
- *
- *   - `quarantine` - no resolvable tenant. Never defaulted to any tenant,
- *     and it cannot even be reported against one.
- *   - `abandon` - structurally wrong in some other way. An abandonment notice
- *     is published against its tenant and nothing is sent.
- *
- * No failure may echo the address, the capability or a variable value,
- * so every message below names a field, never a value.
- */
 export const FAILURE_CLASSES = [
   'PROVIDER_UNAVAILABLE',
   'PROVIDER_REJECTED_ADDRESS',
@@ -31,9 +18,6 @@ export function validate(raw: unknown): ValidationResult {
     envelope = parseAs(SendEnvelopeDto, raw);
   } catch (err) {
     if (!(err instanceof ValidationFailed)) throw err;
-    // A missing or unusable tenant is the quarantine case: there is nothing to
-    // attribute an abandonment notice to, and inventing one would default a
-    // tenant, which is never allowed.
     const tenantBroken = err.fields.includes('tenantId');
     const fields = err.fields.map((f) => (f === '(body)' ? '(root)' : f)).join(', ');
     return tenantBroken
@@ -49,12 +33,9 @@ export function validate(raw: unknown): ValidationResult {
   const variables = payload.variables ?? {};
   const type = lookup(payload.type);
 
-  // A null tenant is the pre-tenant exception: two named types, nothing else.
-  // Anything else without a tenant is still quarantined, never defaulted.
   if (envelope.tenantId === null && !type?.tenantless) {
     return { outcome: 'quarantine', reason: 'unresolvable tenant; invalid fields: tenantId' };
   }
-  // Pre-tenant types never take a tenant, whatever was sent: no notice, no attribution.
   const tenantId = type?.tenantless ? null : envelope.tenantId;
   const abandon = (reason: string): ValidationResult => ({ outcome: 'abandon', tenantId, reason });
 
@@ -70,8 +51,6 @@ export function validate(raw: unknown): ValidationResult {
   if (type.carriesCapability) {
     if (!payload.capability) return abandon(`type ${type.code} requires a capability; none supplied`);
     if (!payload.capabilityExpiresAt) {
-      // A capability with no deadline would have no retention ceiling at all,
-      // which is the one thing the design cannot allow.
       return abandon(`type ${type.code} requires capabilityExpiresAt alongside its capability`);
     }
   } else if (payload.capability) {
@@ -98,12 +77,6 @@ export function validate(raw: unknown): ValidationResult {
   };
 }
 
-/**
- * Deliberately permissive. Address syntax is not worth being clever about -
- * the provider is the authority, and over-strict local rules reject valid
- * addresses. This catches the obviously-not-an-address case so nothing is
- * handed to the provider that cannot possibly work.
- */
 function isPlausibleAddress(value: string): boolean {
   const at = value.indexOf('@');
   if (at <= 0 || at !== value.lastIndexOf('@')) return false;

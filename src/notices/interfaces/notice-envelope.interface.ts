@@ -1,16 +1,6 @@
 import type { AbandonedPayload } from './abandoned-payload.interface';
 import type { DeliveredPayload } from './delivered-payload.interface';
 
-/**
- * Published notices.
- *
- * Audit consumes these; they are the service's only durable trace, and its
- * history lives there rather than here.
- *
- * No payload may carry an address, a capability, a rendered body or any
- * personal data. That holds by construction: the fields below are the whole
- * notice, and none of them can contain one.
- */
 export interface NoticeEnvelope {
   readonly eventId: string;
   readonly eventType: 'notification.message.delivered' | 'notification.message.abandoned';

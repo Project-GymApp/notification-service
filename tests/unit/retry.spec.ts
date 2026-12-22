@@ -1,13 +1,6 @@
 import { DeliveryPayload } from '../../src/delivery/delivery-payload';
 import { decideRetry } from '../../src/delivery/retry';
 
-/**
- * FR-025, FR-026, FR-035: retries are bounded, jittered, and never outlive the
- * capability they carry. The broker-level case - a capability that expired
- * while queued - is tests/integration/resilience.spec.ts; this is the other
- * half of quickstart scenario 5, a capability that would expire between one
- * attempt and the retry that would follow.
- */
 const policy = { maxAttempts: 4, delaysMs: [60_000, 300_000, 900_000] };
 const NOW = new Date('2026-11-04T12:00:00Z');
 
@@ -25,7 +18,6 @@ const payload = (expiresInMs?: number) =>
 
 describe('retry decisions', () => {
   it('FR-026 expiry: gives up rather than retry past the capability expiry', () => {
-    // The second retry waits ~5 minutes; the capability has 2 left.
     const d = decideRetry(payload(2 * 60_000), 2, policy, NOW, () => 0.5);
     expect(d).toMatchObject({ action: 'giveUp', reason: 'next retry would fall after the capability expires' });
   });

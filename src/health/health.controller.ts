@@ -2,10 +2,6 @@ import { Controller, Get, Header } from '@nestjs/common';
 import { HealthCheck, HealthCheckService, type HealthCheckResult } from '@nestjs/terminus';
 import { Metrics } from '../observability/metrics';
 
-/**
- * Health and metrics on the management port - the only surface this service
- * exposes. There is no business API and no operator API.
- */
 @Controller()
 export class HealthController {
   constructor(
@@ -13,12 +9,6 @@ export class HealthController {
     private readonly metrics: Metrics,
   ) {}
 
-  /**
-   * Up with the broker and the provider unreachable, so it checks
-   * neither. Reporting unhealthy for a dependency outage would make an
-   * orchestrator stop routing to a service that is working. The broker holds
-   * the backlog meanwhile and nothing is lost.
-   */
   @Get('health')
   @HealthCheck()
   check(): Promise<HealthCheckResult> {

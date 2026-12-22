@@ -3,24 +3,6 @@ import { DeliveryPayload } from '../../src/delivery/delivery-payload';
 import { ResendAdapter } from '../../src/provider/resend.adapter';
 import { LeakDetector } from '../support/leak-detector';
 
-/**
- * Quickstart scenario 9 - the only test that sends real mail.
- *
- *   PROVIDER_API_KEY=re_... pnpm test:smoke
- *
- * Skipped without a key, so `pnpm test` needs no credentials. Uses Resend's
- * published test addresses and, unless SENDING_DOMAIN says otherwise, its
- * shared onboarding sender, so no verified domain is needed.
- *
- * Two paths, and on both no address may surface anywhere in this service -
- * including inside the provider's own error response as it passes through.
- *
- * Note what the provider does synchronously: `delivered@resend.dev` and
- * `bounced@resend.dev` are both ACCEPTED by the send call; the bounce arrives
- * later, in the provider's console. The synchronous rejection - the one this
- * service turns into PROVIDER_REJECTED_ADDRESS - is an address the provider's
- * own validation refuses.
- */
 const KEY = process.env.PROVIDER_API_KEY;
 const live = KEY ? describe : describe.skip;
 const TENANT = '3af7e5c2-0000-4000-8000-000000000001';
@@ -29,7 +11,6 @@ live('smoke: the real provider', () => {
   let service: DeliveryService;
   let detector: LeakDetector;
 
-  // Here, not in the describe body: a skipped suite still runs that, and the SDK refuses a blank key.
   beforeAll(() => {
     const adapter = new ResendAdapter(KEY!, process.env.SENDING_DOMAIN ?? 'resend.dev', process.env.SENDING_LOCAL_PART ?? 'onboarding');
     service = new DeliveryService({ provider: adapter, appBaseUrl: 'https://virtue.test', consoleBaseUrl: 'https://consola.virtue.test' });

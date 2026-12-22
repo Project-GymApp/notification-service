@@ -4,12 +4,6 @@ jest.mock('resend', () => ({ Resend: jest.fn().mockImplementation(() => ({ email
 import { ResendAdapter } from '../../src/provider/resend.adapter';
 import type { SendRequest } from '../../src/provider/interfaces/send-request.interface';
 
-/**
- * FR-053: per-message detail lives in the provider's console, so the tenant
- * must reach the provider's own metadata - that is how a message is located
- * there without this service storing anything. And FR-028: the idempotency key
- * travels with every send, or a redelivery becomes a second email.
- */
 const TENANT = '3af7e5c2-0000-4000-8000-000000000001';
 const request: SendRequest = {
   fromName: 'Gimnasio "Norte" <admin>',
@@ -33,7 +27,6 @@ describe('ResendAdapter', () => {
     const [body, options] = send.mock.calls[0];
     expect(body.tags).toEqual([{ name: 'tenant', value: TENANT }]);
     expect(options).toEqual({ idempotencyKey: request.idempotencyKey });
-    // The gym's name over the platform domain, unable to break out of the header (FR-014, FR-014b).
     expect(body.from).toBe('Gimnasio Norte admin <no-reply@virtue.test>');
   });
 

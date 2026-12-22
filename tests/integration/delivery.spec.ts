@@ -1,12 +1,6 @@
 import { BrokerHarness, waitFor } from '../support/broker-harness';
 import { SEND_QUEUE } from '../../src/messaging/topology';
 
-/**
- * End to end against a real RabbitMQ.
- *
- * Covers US1 (activation), US2 (recovery), US5 (password changed), the
- * malformed cases of FR-016, and the quarantine rule of FR-017.
- */
 describe('delivery end to end', () => {
   const h = new BrokerHarness();
 
@@ -40,7 +34,6 @@ describe('delivery end to end', () => {
     const email = h.provider.lastSent!;
     expect(email.to).toBe(sent.to);
     expect(email.fromName).toBe('Gimnasio Norte');
-    // The link carries the gym short code, so the recipient never types one.
     expect(email.html).toContain('/g/gimnasio-norte/set-password');
     expect(email.html).toContain(sent.capability!);
     expect(email.idempotencyKey).toBe(sent.eventId);
@@ -53,12 +46,10 @@ describe('delivery end to end', () => {
       actorStaffId: null,
       payload: { messageType: 'ACTIVATION' },
     });
-    // The notice carries nothing sensitive (FR-048).
     const asText = JSON.stringify(notices.all[0]);
     expect(asText).not.toContain(sent.to);
     expect(asText).not.toContain(sent.capability);
 
-    // Acknowledged after settling, so nothing is left behind.
     await waitFor(async () => (await h.queueDepth(SEND_QUEUE)) === 0, 10_000, 'an empty queue');
   }, 60_000);
 
@@ -71,7 +62,6 @@ describe('delivery end to end', () => {
     const capabilities = h.provider.sent.map((s) => s.html);
     expect(capabilities.some((html) => html.includes(first.capability!))).toBe(true);
     expect(capabilities.some((html) => html.includes(second.capability!))).toBe(true);
-    // No correlation between them - this service never caches a capability.
     expect(h.provider.distinctIdempotencyKeys).toHaveLength(2);
   }, 60_000);
 
@@ -92,11 +82,8 @@ describe('delivery end to end', () => {
   it('FR-016: malformed messages send nothing and publish an abandonment notice', async () => {
     const notices = await h.captureNotices();
 
-    // Missing a required variable - gymSlug.
     await h.publish({ variables: { gymName: 'Gimnasio Norte' } });
-    // Unknown type.
     await h.publish({ type: 'NOT_A_TYPE' });
-    // Invalid address.
     await h.publish({ to: 'not-an-address' });
 
     await notices.waitFor(3);
@@ -118,13 +105,9 @@ describe('delivery end to end', () => {
       payload: { type: 'PASSWORD_RECOVERY', to: 'ana@example.test', variables: {} },
     });
 
-    // Give it room to be wrong: if the service were going to invent a tenant
-    // or send anyway, it would have done so well inside this window.
     await new Promise((r) => setTimeout(r, 3000));
 
     expect(h.provider.callCount).toBe(0);
-    // No notice either - a notice needs a tenant, and inventing one is the
-    // very thing FR-017 forbids.
     expect(notices.all).toHaveLength(0);
     expect(await h.queueDepth(SEND_QUEUE)).toBe(0);
   }, 60_000);

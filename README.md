@@ -90,6 +90,18 @@ pnpm lint
 pnpm typecheck
 ```
 
+## Reasons the code does not show
+
+The code carries no comments (constitution, Principle X). What a change here could break without noticing:
+
+- **The circuit opening does not cancel the consumer from each handler.** Several run at once, and a second cancel on the same tag closes the channel: the tag is claimed before awaiting and consumption is paused in one place.
+- **Attempts are counted in an explicit header, not `x-death`,** which stops matching as soon as anything else dead-letters a message.
+- **A provider's error message is never kept or published.** It often quotes the address, so the detail comes from the error's name.
+- **Template variables are substituted as text only.** There is no way to write raw output, which is why this is not a templating engine. An unknown placeholder stays visible.
+- **A delivery payload redacts itself** in JSON and in string interpolation, which does not call `toJSON`.
+- **With `PROVIDER_API_KEY` blank every message is reported delivered and none is sent.** It is for local development and says so at startup.
+- **Known limits:** the failure-rate window is in memory per instance; a message whose notice the broker refuses is requeued at once, without a delay.
+
 ## Operational bounds
 
 All configuration, all stated, none load-bearing in the design. Defaults in

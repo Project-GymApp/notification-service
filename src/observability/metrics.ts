@@ -3,26 +3,9 @@ import type { FailurePolicy } from './interfaces/failure-policy.interface';
 
 const DEFAULT_FAILURE_POLICY: FailurePolicy = { thresholdPercent: 50, windowMs: 300_000, minAttempts: 5 };
 
-/**
- * Aggregate metrics.
- *
- * NO TENANT LABEL. Hundreds of gyms would make tenant a high-cardinality
- * label, so there is none. Per-tenant questions are answered in
- * the delivery provider's console, located by the tenant identifier this
- * service attaches to the provider's metadata - which keeps the
- * lookup possible without storing anything.
- *
- * No address and no message content appears here either.
- *
- * Sustained failure is its own gauge rather than something to
- * infer from counters: by design the requester is told nothing, so an alert on
- * `notification_delivery_failing` is the only way a broken path is noticed.
- */
 export class Metrics {
   readonly registry = new Registry();
 
-  // ponytail: in-memory window per instance - each replica raises its own
-  // condition, and a restart clears it. Alert on max() across instances.
   private readonly window: Array<{ at: number; ok: boolean }> = [];
   private circuitState: 'closed' | 'open' | 'half-open' = 'closed';
 
@@ -69,15 +52,11 @@ export class Metrics {
     this.settle(true);
   }
 
-  /** An attempt that did not deliver - abandoned or sent to retry. Counts toward the failure rate. */
   attemptFailed(): void {
     this.settle(false);
   }
 
-  /** Delivery is failing: the breaker is open, or enough recent attempts failed. */
   isFailing(): boolean {
-    // An open breaker stops attempts, which would empty the window and clear
-    // the condition exactly while delivery is most broken.
     if (this.circuitState === 'open') return true;
     this.prune();
     if (this.window.length < this.policy.minAttempts) return false;

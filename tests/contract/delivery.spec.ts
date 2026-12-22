@@ -2,17 +2,6 @@ import { DeliveryService } from '../../src/delivery/delivery.service';
 import { validate } from '../../src/delivery/validate';
 import { StubProvider } from '../support/stub-provider';
 
-/**
- * C20 - the delivery request, from the consumer's side (contracts/delivery.md).
- *
- * Owned jointly with Auth (FR-043): Auth's tests/contract/delivery-request.spec.ts
- * hands the messages its real flows produce to this service's validator, and
- * this suite holds the validator to the contract document. A change on either
- * side that breaks the contract fails one of the two.
- *
- * Redelivery producing one email and the retention clause are covered where
- * they need a broker or a leak detector: tests/integration and tests/retention.
- */
 const TENANT = '3af7e5c2-0000-4000-8000-000000000001';
 const inThirtyMinutes = () => new Date(Date.now() + 30 * 60_000).toISOString();
 
@@ -38,7 +27,6 @@ const VALID: Record<string, Record<string, unknown>> = {
   },
 };
 
-/** The envelope exactly as the contract document shows it (001 events.md). */
 function envelope(payload: Record<string, unknown>, over: Record<string, unknown> = {}) {
   return {
     eventId: '01JQ8Z5R4T6Y8U0I2O4P6A8S0D',
@@ -63,7 +51,6 @@ describe('contract C20: the delivery request', () => {
     if (result.outcome !== 'ok') return;
     expect(result.payload.tenantId).toBe(TENANT);
     expect(result.payload.messageType).toBe(type);
-    // eventId doubles as the provider idempotency key (FR-028).
     expect(result.payload.eventId).toBe('01JQ8Z5R4T6Y8U0I2O4P6A8S0D');
   });
 
@@ -71,7 +58,6 @@ describe('contract C20: the delivery request', () => {
     const example = {
       type: 'ACTIVATION',
       to: 'ana@gimnasio.com',
-      // The document's example omits gymSlug; the catalogue requires it for a link (FR-012a).
       variables: { gymName: 'Gimnasio Norte', gymSlug: 'gimnasio-norte', staffDisplayName: 'Ana' },
       capability: 'c',
       capabilityExpiresAt: inThirtyMinutes(),
@@ -84,7 +70,6 @@ describe('contract C20: the delivery request', () => {
       ['an unknown type', { ...VALID.ACTIVATION, type: 'NOT_A_TYPE' }],
       ['ACTIVATION without gymName', { ...VALID.ACTIVATION, variables: { gymSlug: 'gimnasio-norte', staffDisplayName: 'Ana' } }],
       ['an address that is not one', { ...VALID.ACTIVATION, to: 'not-an-address' }],
-      // FR-043's named case: a capability-bearing type with no capability.
       ['ACTIVATION with no capability', without(without(VALID.ACTIVATION, 'capability'), 'capabilityExpiresAt')],
       ['PASSWORD_RECOVERY with no capability', without(without(VALID.PASSWORD_RECOVERY, 'capability'), 'capabilityExpiresAt')],
       ['a capability with no expiry', without(VALID.PASSWORD_RECOVERY, 'capabilityExpiresAt')],

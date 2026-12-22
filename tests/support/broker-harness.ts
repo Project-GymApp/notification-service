@@ -10,21 +10,12 @@ import { DELIVERY_PROVIDER } from '../../src/provider/delivery-provider.token';
 import { Metrics } from '../../src/observability/metrics';
 import { StubProvider } from './stub-provider';
 
-/** The running service's providers a test reaches for directly. */
 export interface RunningApp {
   readonly broker: Broker;
   readonly breaker: CircuitBreaker;
   readonly metrics: Metrics;
 }
 
-/**
- * A real RabbitMQ for the tests that need one.
- *
- * Expiry, dead-letter routing and redelivery are broker behaviours. Faking
- * them would only test the fake, and the properties being proved here -
- * nothing lost while the service is down, one redelivery is one email - are
- * exactly the ones a fake would get wrong.
- */
 export class BrokerHarness {
   container!: StartedRabbitMQContainer;
   url!: string;
@@ -46,11 +37,6 @@ export class BrokerHarness {
     await this.container?.stop();
   }
 
-  /**
-   * Boots the service against the container, with the stub provider in place
-   * of the real one. Retry delays are short so a test can observe a retry.
-   * No HTTP listener: the bootstrap hooks start the broker and the consumer.
-   */
   async startApp(over: Record<string, string> = {}): Promise<RunningApp> {
     this.provider = new StubProvider();
     const env = {
@@ -90,7 +76,6 @@ export class BrokerHarness {
     return this.channel;
   }
 
-  /** Publishes a delivery request exactly as Auth would. */
   async publish(over: Partial<SendOptions> = {}): Promise<PublishedMessage> {
     const o: SendOptions = {
       type: 'PASSWORD_RECOVERY',
@@ -103,10 +88,6 @@ export class BrokerHarness {
     };
 
     const carries = o.capability !== null;
-    // A broker expiration must be a non-negative integer, so a test wanting
-    // an already-dead capability sets expiresAt in the past while the broker
-    // TTL stays valid. That is also the real-world case: the message was
-    // published legitimately and sat in the queue too long.
     const expiresAt = o.expiresAt ?? new Date(Date.now() + o.ttlMs);
     const brokerTtl = Math.max(0, o.ttlMs);
     const eventId = randomUUID();
@@ -138,24 +119,11 @@ export class BrokerHarness {
     return { eventId, to: o.to, capability: o.capability ?? undefined, body };
   }
 
-  /** Publishes a body verbatim - for malformed-message cases. */
   async publishRaw(body: unknown): Promise<void> {
     const ch = await this.admin();
     ch.publish(EXCHANGE, SEND_ROUTING_KEY, Buffer.from(JSON.stringify(body)), { persistent: true });
   }
 
-  /**
-   * Empties every queue between tests.
-   *
-   * The container is shared across a suite for speed, so a message left by an
-   * earlier test would be consumed by a later one and skew its counts. That
-   * made the breaker test pass alone and fail in the suite - a flaky test,
-   * which is worse than no test.
-   *
-   * Uses a THROWAWAY channel, not the shared one. In AMQP a failed operation
-   * closes the channel, so purging a queue that does not exist yet would kill
-   * the cached channel and hang every later call on it.
-   */
   async purge(): Promise<void> {
     if (!this.conn) {
       this.conn = await amqplib.connect(this.url);
@@ -163,40 +131,27 @@ export class BrokerHarness {
     const queues = [SEND_QUEUE, ...[500, 60000, 300000, 900000].map((d) => `notification.retry.${d}`)];
     for (const q of queues) {
       const ch = await this.conn.createChannel();
-      // A 404 rejects AND closes this channel - which is why it is its own.
       ch.on('error', () => undefined);
       try {
         await ch.purgeQueue(q);
         await ch.close();
       } catch {
-        // Queue absent in this run. The channel is already dead; drop it.
       }
     }
   }
 
-  /**
-   * Messages held anywhere in the broker - the send queue plus every retry
-   * queue.
-   *
-   * A message mid-backoff is in a retry queue, not the send queue, and counting
-   * only the latter makes an assertion race the backoff delay. The property
-   * worth testing is "still held by the broker", not "in one particular queue".
-   */
   async totalQueued(retryDelaysMs: number[] = [500, 200, 60000, 300000, 900000]): Promise<number> {
     let total = await this.queueDepth(SEND_QUEUE);
     for (const d of retryDelaysMs) {
       try {
         total += await this.queueDepth(`notification.retry.${d}`);
       } catch {
-        // Not declared in this run.
       }
     }
     return total;
   }
 
   async queueDepth(queue: string = SEND_QUEUE): Promise<number> {
-    // Own channel: checkQueue on a queue that does not exist is a 404, which
-    // closes the channel it ran on.
     if (!this.conn) this.conn = await amqplib.connect(this.url);
     const ch = await this.conn.createChannel();
     ch.on('error', () => undefined);
@@ -209,7 +164,6 @@ export class BrokerHarness {
     }
   }
 
-  /** Collects notices this service publishes, so a test can assert on them. */
   async captureNotices(): Promise<CapturedNotices> {
     const ch = await this.admin();
     const q = await ch.assertQueue('', { exclusive: true });
@@ -234,10 +188,8 @@ interface SendOptions {
   tenantId: string;
   to: string;
   variables: Record<string, string>;
-  /** null means "send no capability", for non-capability types. */
   capability: string | null;
   ttlMs: number;
-  /** Overrides the capability deadline without touching the broker TTL. */
   expiresAt?: Date;
 }
 

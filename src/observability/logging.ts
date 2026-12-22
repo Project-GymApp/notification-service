@@ -1,6 +1,5 @@
 import type { LogContext } from './interfaces/log-context.interface';
 
-/** Anything not on this list is dropped rather than trusted. */
 const ALLOWED: ReadonlyArray<keyof LogContext> = [
   'tenantId',
   'correlationId',
@@ -11,16 +10,6 @@ const ALLOWED: ReadonlyArray<keyof LogContext> = [
   'attempt',
 ];
 
-/**
- * Structured logging carrying tenant and correlation id, with personal data
- * structurally excluded.
- *
- * The only sensitive type in the service redacts itself on serialisation
- * (delivery/delivery-payload.ts), so this logger cannot leak one even if handed a
- * payload by mistake. This narrows the fields it will emit on top of that:
- * belt and braces, because a logger is the likeliest route for a capability
- * to escape.
- */
 export class Logger {
   constructor(private readonly scope: string) {}
 

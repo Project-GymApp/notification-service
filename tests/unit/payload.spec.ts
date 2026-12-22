@@ -1,9 +1,5 @@
 import { DeliveryPayload } from '../../src/delivery/delivery-payload';
 
-/**
- * The failure mode worth most of the effort: a logger or error handler
- * serialising the payload defeats the design while every other test passes.
- */
 describe('DeliveryPayload redacts itself', () => {
   const CAPABILITY = 'cap_secret_value_0123456789abcdef';
   const ADDRESS = 'ana@example.test';

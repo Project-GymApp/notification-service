@@ -2,14 +2,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 
-/**
- * SC-005: the service owns zero datastores - verified by inspecting what it
- * depends on and what it deploys, not by trusting that nobody wrote to one.
- * Nothing can be retained because there is nowhere to retain it.
- *
- * eslint.config.js refuses the imports; this refuses the dependency and the
- * container, so adding either is a failing build rather than a review comment.
- */
 const ROOT = join(__dirname, '..', '..');
 
 const FORBIDDEN_PACKAGES = [
@@ -42,7 +34,6 @@ describe('SC-005 the service owns no datastore', () => {
     for (const [name, svc] of Object.entries(compose.services)) {
       expect({ name, image: svc.image, storesData: FORBIDDEN_IMAGES.test(svc.image ?? '') }).toMatchObject({ storesData: false });
     }
-    // No persistent volume: not on a service, not declared at the top level.
     expect(Object.values(compose.services).filter((s) => s.volumes)).toEqual([]);
     expect(compose.volumes).toBeUndefined();
   });
