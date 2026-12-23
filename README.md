@@ -53,12 +53,18 @@ type; these show the kinds there are.
 | `ACTIVATION` | yes | `gymName`, `gymSlug`, `staffDisplayName` |
 | `PASSWORD_RECOVERY` | yes | `gymName`, `gymSlug` |
 | `PASSWORD_CHANGED` | no | `gymName`, `changedAt` |
+| `REGISTRATION_CONFIRMATION` (017) | yes | `gymName`, `gymSlug`, `firstName` |
+| `REGISTRATION_ALREADY_CLIENT` (017) | yes | `gymName`, `gymSlug` |
+| `REGISTRATION_CONTACT_GYM` (017) | no | `gymName` |
 | `OPERATOR_INVITATION`, `OPERATOR_RECOVERY` | yes | `operatorName` |
 | `OPERATOR_PASSWORD_CHANGED` | no | `operatorName` |
 
 `gymSlug` is required by the capability-bearing types because the link must
 carry the gym's short code — following it lands on that gym's sign-in page and
 the recipient never types a code.
+
+People, not Auth, asks for the three of registering online. Their link carries the capability
+after `#`, so no server and no `Referer` sees it.
 
 The operators' messages (015) name no gym and link to Virtue's console
 (`CONSOLE_BASE_URL`); every other link goes to `APP_BASE_URL`.

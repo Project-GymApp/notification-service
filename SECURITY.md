@@ -4,7 +4,9 @@
 
 This service consumes delivery requests from RabbitMQ. A request for
 `ACTIVATION` or `PASSWORD_RECOVERY` carries a **capability** - a one-time
-secret that lets its holder set a staff member's password.
+secret that lets its holder set a staff member's password. So does one for
+`REGISTRATION_CONFIRMATION` or `REGISTRATION_ALREADY_CLIENT` (017), which lets
+its holder finish a client's registration.
 
 While that message sits in the queue, **its body is readable by anyone with
 broker access**, including through the RabbitMQ management interface.
